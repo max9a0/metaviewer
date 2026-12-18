@@ -35,11 +35,11 @@ let dataLoaded = false;
 let dataError = false;
 
 function heroRow(h){
-  return `<tr><td><div class="hero-cell"><span class="mini-token">${h.tag}</span>${h.name}</div></td><td>${h.role}</td><td>${h.wr.toFixed(1)}%</td><td>${h.pick.toFixed(2)}%</td><td class="muted">—</td><td class="index-cell">—</td></tr>`;
+  return `<tr><td><div class="hero-cell"><span class="mini-token">${h.tag}</span>${h.name}</div></td><td>${h.role}</td><td>${h.wr.toFixed(1)}%</td><td>${h.pick.toFixed(2)}%</td><td>${h.games.toLocaleString("en-US")}</td></tr>`;
 }
 function renderTop(){
   const list=[...heroes].sort((a,b)=>b.wr-a.wr).slice(0,5);
-  $("#topHeroes").innerHTML=list.map(heroRow).join("") || '<tr><td colspan="6">Нет данных</td></tr>';
+  $("#topHeroes").innerHTML=list.map(heroRow).join("") || '<tr><td colspan="5">Нет данных</td></tr>';
 }
 function renderSignals(target){
   $(target).innerHTML='<div class="empty-state">Для обнаружения растущей меты нужны исторические снимки статистики. Сначала собираем базу реальных данных.</div>';
@@ -72,14 +72,14 @@ function applyRank(){
     const wr=p?100*w/p:0;
     const name=h.localized_name||h.name||"Unknown";
     const roles=Array.isArray(h.roles)?h.roles:[];
-    return {name,role:roles.slice(0,2).join(" / ")||"Unclassified",roles,wr,pick:total?100*p/total:0,tag:name.split(/\\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()};
-  }).filter(h=>h.wr>0).sort((a,b)=>b.wr-a.wr);
+    return {name,role:roles.slice(0,2).join(" / ")||"Unclassified",roles,wr,pick:total?100*p/total:0,games:p,tag:name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()};
+  }).filter(h=>h.wr>0&&h.games>=1000).sort((a,b)=>b.wr-a.wr);
   renderTop();renderHeroes();
   $("#rankFilter").value=selectedRank;
   $("#heroCount").textContent=String(heroes.length);
   $("#dataStatus").textContent="OPENDOTA · LIVE";
   $("#dataStatus").classList.add("connected");
-  $("#dataNotice").textContent="Реальные агрегированные показатели OpenDota. Win rate и pick rate рассчитаны по выбранному диапазону рейтинга; изменения во времени появятся после накопления истории.";
+  $("#dataNotice").textContent="Реальные агрегированные показатели OpenDota. Win rate и pick rate рассчитаны по выбранному диапазону рейтинга; герои с выборкой менее 1 000 матчей скрыты.";
 }
 async function loadRealData(){
   const cacheKey="mv_opendota_hero_stats_v1";
@@ -104,7 +104,7 @@ async function loadRealData(){
     dataError=true;
     $("#dataStatus").textContent="DATA UNAVAILABLE";
     $("#dataNotice").textContent="Не удалось загрузить статистику OpenDota. Проверьте соединение и попробуйте обновить страницу. Демонстрационные цифры не подставляются.";
-    $("#topHeroes").innerHTML='<tr><td colspan="6">Источник статистики временно недоступен.</td></tr>';
+    $("#topHeroes").innerHTML='<tr><td colspan="5">Источник статистики временно недоступен.</td></tr>';
     $("#heroGrid").innerHTML='<p class="muted">Не удалось загрузить реальные данные.</p>';
   }
 }
