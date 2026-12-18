@@ -220,18 +220,22 @@
     const form=document.getElementById("globalIdSearch");
     form?.addEventListener("submit",event=>{
       event.preventDefault();
-      const playerId=document.getElementById("playerIdInput")?.value.trim();
-      const matchId=document.getElementById("matchIdInput")?.value.trim();
-      if(Boolean(playerId)===Boolean(matchId)){
-        alert(playerId ? "Укажи только один ID: игрока или матча." : "Введи ID игрока или матча.");
+      const rawId=document.getElementById("globalIdInput")?.value.trim();
+      if(!rawId || !/^\\d+$/.test(rawId)){
+        alert("Введи числовой ID игрока или матча.");
+        return;
+      }
+      const id=Number(rawId);
+      if(!Number.isSafeInteger(id) || id<=0){
+        alert("Проверь ID: он должен быть положительным числом.");
         return;
       }
       const popover=document.getElementById("globalSearchPopover");
       const toggle=document.getElementById("globalSearchToggle");
       if(popover) popover.hidden=true;
       toggle?.setAttribute("aria-expanded","false");
-      if(playerId) openPlayer(playerId);
-      else openMatch(matchId);
+      if(id<=2147483647) openPlayer(String(id));
+      else openMatch(String(id));
     });
   }
 
@@ -272,7 +276,7 @@
     const opening=searchPopover?.hidden ?? true;
     if(searchPopover) searchPopover.hidden=!opening;
     searchToggle.setAttribute("aria-expanded",String(opening));
-    if(opening) document.getElementById("playerIdInput")?.focus();
+    if(opening) document.getElementById("globalIdInput")?.focus();
   });
   document.addEventListener("click",event=>{
     if(searchPopover && !searchPopover.hidden && !event.target.closest(".global-search-wrap")){
