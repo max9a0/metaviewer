@@ -25,7 +25,8 @@ let dataLoaded = false;
 let dataError = false;
 
 function heroRow(h){
-  return `<tr><td><div class="hero-cell"><span class="mini-token">${h.tag}</span>${h.name}</div></td><td>${h.role}</td><td>${h.wr.toFixed(1)}%</td><td>${h.pick.toFixed(2)}%</td><td>${h.games.toLocaleString("en-US")}</td></tr>`;
+  const image=h.img?'<img class="hero-table-image" src="'+h.img+'" alt="" loading="lazy" onerror="this.hidden=true">':'<span class="mini-token">'+h.tag+'</span>';
+  return `<tr><td><div class="hero-cell">${image}<span>${h.name}</span></div></td><td>${h.role}</td><td>${h.games?h.wr.toFixed(1)+"%":"—"}</td><td>${h.games?h.pick.toFixed(2)+"%":"—"}</td><td>${h.games?h.games.toLocaleString("en-US"):"—"}</td></tr>`;
 }
 function renderTop(){
   const list=[...heroes].sort((a,b)=>b.wr-a.wr).slice(0,5);
@@ -40,7 +41,7 @@ function renderHeroes(){
   const sort=$("#heroSort").value;
   let list=heroes.filter(h=>h.name.toLowerCase().includes(q)&&(role==="all"||h.roles.includes(role)));
   list.sort((a,b)=>sort==="win"?b.wr-a.wr:sort==="pick"?b.pick-a.pick:b.wr-a.wr);
-  $("#heroGrid").innerHTML=list.map(h=>`<article class="hero-card"><span class="hero-token">${h.tag}</span><div class="hero-card-main"><h3>${h.name}</h3><p>${h.role}</p></div><div class="hero-metrics"><b>${h.wr.toFixed(1)}%</b><small>WIN RATE</small><small class="muted">${h.pick.toFixed(2)}% PICK</small></div></article>`).join("")||'<p class="muted">Ничего не найдено</p>';
+  $("#heroGrid").innerHTML=list.map(h=>`<article class="hero-card"><div class="hero-portrait">${h.img?'<img src="'+h.img+'" alt="'+h.name+'" loading="lazy" onerror="this.style.display=\'none\'">':'<span>'+h.tag+'</span>'}</div><div class="hero-card-main"><h3>${h.name}</h3><p>${h.role}</p><small class="hero-games">${h.games?h.games.toLocaleString("en-US")+" matches":"No rank sample"}</small></div><div class="hero-metrics"><b>${h.games?h.wr.toFixed(1)+"%":"—"}</b><small>WIN RATE</small><small class="muted">${h.games?h.pick.toFixed(2)+"% PICK":"—"}</small></div></article>`).join("")||'<p class="muted">Ничего не найдено</p>';
 }
 function renderItems(){
   $("#itemGrid").innerHTML='<div class="panel empty-panel"><div class="empty-symbol">◇</div><h2>Предметная статистика подключается</h2><p>Не показываем выдуманные показатели. Добавим реальные сборки и эффективность предметов после подключения серверного сбора матчей.</p></div>';
@@ -62,8 +63,10 @@ function applyRank(){
     const wr=p?100*w/p:0;
     const name=h.localized_name||h.name||"Unknown";
     const roles=Array.isArray(h.roles)?h.roles:[];
-    return {name,role:roles.slice(0,2).join(" / ")||"Unclassified",roles,wr,pick:total?100*p/total:0,games:p,tag:name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()};
-  }).filter(h=>h.wr>0&&h.games>=1000).sort((a,b)=>b.wr-a.wr);
+    const imagePath=h.img||"";
+    const img=imagePath?(imagePath.startsWith("http")?imagePath:"https://cdn.cloudflare.steamstatic.com"+imagePath):"";
+    return {name,role:roles.slice(0,2).join(" / ")||"Unclassified",roles,wr,pick:total?100*p/total:0,games:p,img,tag:name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()};
+  }).sort((a,b)=>b.wr-a.wr);
   renderTop();renderHeroes();
   $("#rankFilter").value=selectedRank;
   $("#heroCount").textContent=String(heroes.length);
