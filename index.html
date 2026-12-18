@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -37,7 +37,7 @@
       <header class="topbar">
         <div class="mobile-brand"><span class="brand-mark">M</span><b>MetaViewer</b></div>
         <div class="breadcrumb"><span data-i18n="analytics">АНАЛИТИКА</span><span>/</span><b id="pageName">Обзор</b></div>
-        <div class="top-actions"><span class="data-pill"><i></i><span id="dataStatus">CONNECTING DATA</span></span><div class="global-search-wrap"><button class="outline-button global-search-toggle" id="globalSearchToggle" type="button" aria-expanded="false">⌕ <span>Поиск</span></button><div class="global-search-popover" id="globalSearchPopover" hidden><form id="globalIdSearch"><input id="playerIdInput" inputmode="numeric" pattern="[0-9]*" placeholder="ID игрока" aria-label="ID игрока"><input id="matchIdInput" inputmode="numeric" pattern="[0-9]*" placeholder="ID матча" aria-label="ID матча"><button class="outline-button" type="submit">Поиск</button></form></div></div><button class="lang-switch" id="langSwitch">EN</button><button class="avatar" id="profileButton" aria-label="Steam profile">MV</button></div>
+        <div class="top-actions"><span class="data-pill"><i></i><span id="dataStatus">CONNECTING DATA</span></span><div class="global-search-wrap"><button class="outline-button global-search-toggle" id="globalSearchToggle" type="button" aria-expanded="false">⌕ <span>Поиск</span></button><div class="global-search-popover" id="globalSearchPopover" hidden><form id="globalIdSearch"><input id="globalIdInput" inputmode="numeric" pattern="[0-9]*" placeholder="Введите ID игрока или матча" aria-label="ID игрока или матча" required><button class="outline-button" type="submit">Найти</button></form></div></div><button class="lang-switch" id="langSwitch">EN</button><button class="avatar" id="profileButton" aria-label="Steam profile">MV</button></div>
       </header>
       <section class="page active" id="page-overview">
         <div class="page-heading"><div><div class="eyebrow red">DOTA 2 / <span data-i18n="metaIntelligence">META INTELLIGENCE</span></div><h1 data-i18n="overviewTitle">Срез текущей меты</h1><p data-i18n="overviewSub">Главные тенденции, сильнейшие герои и изменения за последние дни.</p></div><div class="heading-controls"><select id="rankFilter" aria-label="Rank"><option value="all">Все ранги</option><option value="Divine / Immortal">Divine / Immortal</option><option value="Ancient">Ancient</option><option value="Legend">Legend</option><option value="Archon">Archon</option><option value="Crusader">Crusader</option><option value="Guardian">Guardian</option><option value="Herald">Herald</option></select></div></div>
@@ -73,6 +73,6 @@
     <nav class="mobile-nav"><button class="active" data-page="overview">◫<span data-i18n="overview">Обзор</span></button><button data-page="heroes">♟<span data-i18n="heroes">Герои</span></button><button data-page="items">◇<span data-i18n="items">Предметы</span></button><button data-page="radar">⌁<span>Radar</span></button><button data-page="profile">◎<span>Профиль</span></button></nav>
   </div>
   <script src="app.js"></script>
-  <script src="profile.js?v=12"></script>
+  <script src="profile.js?v=13"></script>
 </body>
 </html>
