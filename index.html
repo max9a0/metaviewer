@@ -24,6 +24,7 @@
         <button class="nav-item" data-page="items"><span class="nav-icon">◇</span><span data-i18n="items">Предметы</span></button>
         <button class="nav-item" data-page="builds"><span class="nav-icon">⌘</span><span data-i18n="builds">Сборки</span></button>
         <button class="nav-item" data-page="radar"><span class="nav-icon">⌁</span><span data-i18n="radar">Meta Radar</span><span class="live-dot"></span></button>
+        <button class="nav-item" data-page="profile"><span class="nav-icon">◎</span><span>Профиль</span></button>
         <button class="nav-item" data-page="pro"><span class="nav-icon">◎</span><span data-i18n="pro">Про-сцена</span></button>
         <button class="nav-item" data-page="patch"><span class="nav-icon">↗</span><span data-i18n="patch">Патчи</span></button>
       </nav>
@@ -63,8 +64,9 @@
       <section class="page" id="page-settings"><div class="page-heading"><div><div class="eyebrow red">PREFERENCES</div><h1 data-i18n="settings">Настройки</h1><p data-i18n="settingsSub">Настрой MetaViewer под свой стиль анализа.</p></div></div><div class="panel settings-panel"><div class="setting-row"><div><b data-i18n="interfaceLanguage">Язык интерфейса</b><p data-i18n="languageDesc">Русский или English</p></div><button class="outline-button" id="settingsLang">RU / EN</button></div><div class="setting-row"><div><b data-i18n="defaultRank">Ранг по умолчанию</b><p data-i18n="rankDesc">Фильтр статистики по уровню игры</p></div><select><option>Все ранги</option><option>Divine / Immortal</option><option>Ancient</option><option>Legend</option></select></div><div class="setting-row"><div><b data-i18n="dataSources">Источники данных</b><p data-i18n="sourcesDesc">STRATZ + OpenDota — планируемое подключение</p></div><span class="trend neutral">NOT CONNECTED</span></div></div></section>
       <section class="page" id="page-profile"><div class="page-heading"><div><div class="eyebrow red">PLAYER IDENTITY</div><h1>Мой профиль</h1><p>Steam-профиль, история матчей и личная аналитика.</p></div></div><div id="profileRoot" class="profile-root"><div class="panel empty-panel"><div class="empty-symbol">◎</div><h2>Войди через Steam</h2><p>Подключи свой Steam-аккаунт, чтобы загрузить профиль и историю матчей Dota 2.</p><button class="steam-login-button" id="steamLogin">Войти через Steam</button></div></div></section>
     </main>
-    <nav class="mobile-nav"><button class="active" data-page="overview">◫<span data-i18n="overview">Обзор</span></button><button data-page="heroes">♟<span data-i18n="heroes">Герои</span></button><button data-page="items">◇<span data-i18n="items">Предметы</span></button><button data-page="radar">⌁<span>Radar</span></button><button data-page="settings">⚙<span data-i18n="settings">Ещё</span></button></nav>
+    <nav class="mobile-nav"><button class="active" data-page="overview">◫<span data-i18n="overview">Обзор</span></button><button data-page="heroes">♟<span data-i18n="heroes">Герои</span></button><button data-page="items">◇<span data-i18n="items">Предметы</span></button><button data-page="radar">⌁<span>Radar</span></button><button data-page="profile">◎<span>Профиль</span></button></nav>
   </div>
   <script src="app.js"></script>
+  <script src="profile.js"></script>
 </body>
 </html>
