@@ -83,12 +83,16 @@ async def heroes():
 
 @app.get("/api/stratz/check")
 async def stratz_check():
-    token = os.getenv("STRATZ_API_TOKEN")
+    token = os.getenv("STRATZ_API_TOKEN", "").strip()
     if not token:
         raise HTTPException(
             status_code=503,
             detail="STRATZ_API_TOKEN is not configured on the server",
         )
+
+    # Accept either a raw STRATZ token or a value accidentally prefixed with "Bearer ".
+    if token.lower().startswith("bearer "):
+        token = token[7:].strip()
 
     query = "query MetaViewerConnectionCheck { __typename }"
     headers = {
@@ -108,9 +112,16 @@ async def stratz_check():
         raise HTTPException(status_code=502, detail="Could not reach STRATZ API") from exc
 
     if response.status_code in (401, 403):
+        # Return upstream diagnostics, never the request headers or token.
+        upstream_message = " ".join(response.text.split())[:400]
         raise HTTPException(
             status_code=502,
-            detail="STRATZ rejected the token. Check STRATZ_API_TOKEN in Render.",
+            detail={
+                "message": "STRATZ authorization failed",
+                "upstream_status": response.status_code,
+                "upstream_message": upstream_message or "No response body",
+                "hint": "Check that STRATZ_API_TOKEN is the raw token, without quotes or extra text.",
+            },
         )
     if response.status_code == 429:
         raise HTTPException(
