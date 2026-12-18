@@ -84,14 +84,18 @@
       const heroName = hero?.localized_name || ("Hero " + p.hero_id);
       const heroPic = heroImage(hero);
       const won = (Number(p.player_slot)<128) === radiantWon;
-      const items = [p.item_0,p.item_1,p.item_2,p.item_3,p.item_4,p.item_5].map(id=>itemById[id]).filter(Boolean);
-      const itemMarkup = items.map(item => {
+      const slots = [p.item_0,p.item_1,p.item_2,p.item_3,p.item_4,p.item_5,p.backpack_0,p.backpack_1,p.backpack_2].map(id=>itemById[id]).filter(Boolean);
+      const itemMarkup = slots.map(item => {
         const src = itemImage(item);
         return src ? `<img class="detail-item-icon" src="${esc(src)}" alt="${esc(item.dname || item.name)}" title="${esc(item.dname || item.name)}" loading="lazy" onerror="this.style.display='none'">` : "";
       }).join("");
       const neutral = itemById[p.item_neutral];
       const neutralMarkup = neutral && itemImage(neutral) ? `<img class="detail-item-icon neutral-item-icon" src="${esc(itemImage(neutral))}" alt="" title="${esc(neutral.dname || neutral.name)}">` : "";
-      return `<article class="detail-player"><div class="detail-player-top">${heroPic?`<img class="detail-hero-image" src="${esc(heroPic)}" alt="">`:""}<div class="detail-player-name"><b>${esc(heroName)}</b><small>${esc(p.personaname || "Игрок")} · ${sideName(p.player_slot)}</small></div><span class="detail-result ${won?"match-win":"match-loss"}">${won?"WIN":"LOSS"}</span></div><div class="detail-items">${itemMarkup || '<span class="muted small">Предметы не получены</span>'}${neutralMarkup}</div><div class="detail-stats"><span><b>${p.kills??0}/${p.deaths??0}/${p.assists??0}</b><small>K/D/A</small></span><span><b>${p.gold_per_min??0}</b><small>GPM</small></span><span><b>${p.xp_per_min??0}</b><small>XPM</small></span><span><b>${p.last_hits??0}/${p.denies??0}</b><small>LH/DN</small></span><span><b>${p.hero_damage??0}</b><small>Урон героям</small></span><span><b>${p.net_worth??0}</b><small>Net worth</small></span></div></article>`;
+      const purchases = (p.purchase_log || []).filter(x=>x.key && itemById[x.key]).slice(-12).map(x=>{
+        const item=itemById[x.key];
+        return `<span class="purchase-entry">${esc(item.dname || item.name)} <small>${Math.floor((Number(x.time)||0)/60)}m</small></span>`;
+      }).join("");
+      return `<article class="detail-player"><div class="detail-player-top">${heroPic?`<img class="detail-hero-image" src="${esc(heroPic)}" alt="">`:""}<div class="detail-player-name"><b>${esc(heroName)}</b><small>${esc(p.personaname || "Игрок")} · ${sideName(p.player_slot)}</small></div><span class="detail-result ${won?"match-win":"match-loss"}">${won?"WIN":"LOSS"}</span></div><div class="detail-items">${itemMarkup || '<span class="muted small">Предметы не получены</span>'}${neutralMarkup}</div><div class="detail-stats"><span><b>${p.level??"—"}</b><small>Уровень</small></span><span><b>${p.kills??0}/${p.deaths??0}/${p.assists??0}</b><small>K/D/A</small></span><span><b>${p.gold_per_min??0}</b><small>GPM</small></span><span><b>${p.xp_per_min??0}</b><small>XPM</small></span><span><b>${p.last_hits??0}/${p.denies??0}</b><small>LH/DN</small></span><span><b>${p.hero_damage??0}</b><small>Урон героям</small></span><span><b>${p.tower_damage??0}</b><small>Урон строениям</small></span><span><b>${p.hero_healing??0}</b><small>Лечение</small></span><span><b>${p.net_worth??0}</b><small>Net worth</small></span><span><b>${p.obs_placed??0}/${p.sen_placed??0}</b><small>Варды O/S</small></span></div>${purchases?`<details class="purchase-log"><summary>Покупки по ходу матча</summary><div class="purchase-list">${purchases}</div></details>`:""}</article>`;
     }).join("");
     const durationText = duration(match.duration);
     panel.innerHTML = `<section class="panel match-detail-panel"><div class="panel-heading"><div><div class="eyebrow">MATCH DETAILS · ${esc(match.match_id)}</div><h2>${radiantWon?"Победа Сил Света":"Победа Сил Тьмы"}</h2><p class="match-detail-meta">${date} · ${durationText} · ${esc(match.game_mode_name || ("Game mode " + match.game_mode))}</p></div><button class="outline-button" id="closeMatchDetail">Закрыть</button></div><div class="detail-team-label">${radiantWon?"Силы Света — победа":"Силы Света — поражение"}</div><div class="detail-players-grid">${rows}</div></section>`;
