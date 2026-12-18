@@ -237,3 +237,49 @@
   .stratz-player-row>.stratz-value:nth-of-type(5) { padding:6px 2px; }
   .stratz-team-score b { font-size:23px; }
 }
+
+
+/* Match details: responsive player cards; prevent the statistics grid from pushing the page sideways */
+#page-match,#matchPageRoot,.stratz-team-panel,.stratz-player-row{min-width:0;max-width:100%;width:100%}
+#page-match{overflow:hidden}
+.stratz-team-panel{overflow:hidden}
+.stratz-player-row{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:10px!important;
+  align-items:center;
+  padding:13px!important;
+  min-width:0!important;
+  overflow:hidden;
+  background:linear-gradient(110deg,#191c21,#17191d);
+}
+.stratz-hero-cell{grid-column:1/-1;min-width:0}
+.stratz-hero{width:76px;height:44px}
+.stratz-kda{grid-column:span 2;min-width:0}
+.stratz-value{min-width:0}
+.stratz-items{grid-column:1/4;display:flex;flex-wrap:wrap;min-width:0}
+.stratz-expand{grid-column:4;justify-self:end;min-width:0}
+.stratz-expanded-grid{grid-column:1/-1;min-width:0}
+.stratz-table-head{display:none!important}
+.stratz-team-summary>div{min-width:0;overflow-wrap:anywhere}
+.stratz-match-meta{min-width:0;overflow-wrap:anywhere}
+@media(max-width:620px){
+  #page-match{padding-left:0;padding-right:0}
+  .match-page-toolbar{padding:0 2px;flex-wrap:wrap}
+  .stratz-match-hero{padding:14px}
+  .stratz-match-score{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:4px}
+  .stratz-team-score b{font-size:23px}
+  .stratz-score-center strong{font-size:8px;line-height:1.4}
+  .stratz-team-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stratz-team-panel{border-radius:8px}
+  .stratz-team-heading{padding:12px}
+  .stratz-team-heading h2{font-size:11px}
+  .stratz-player-row{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px 7px!important;padding:11px 9px!important}
+  .stratz-hero{width:70px;height:42px}
+  .stratz-hero-cell b{font-size:11px}
+  .stratz-hero-cell small{font-size:9px}
+  .stratz-kda b,.stratz-value b{font-size:10px}
+  .stratz-items{grid-column:1/4}
+  .stratz-item{width:23px;height:23px}
+  .stratz-expanded-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
