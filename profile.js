@@ -1,6 +1,7 @@
 (() => {
   const API = "https://metaviewer-api.onrender.com";
   const root = document.getElementById("profileRoot");
+  const playerRoot = document.getElementById("playerPageRoot");
 
   // Telegram/mobile webviews may block cross-site cookies; use a bearer session.
   const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -128,6 +129,7 @@
         .slice()
         .sort((a,b)=>(Number(a.time)||0)-(Number(b.time)||0));
       const playerName=p.personaname||"Игрок";
+      const playerLink = Number(p.account_id)>0 ? '<button type="button" class="match-player-link" data-player-id="'+esc(p.account_id)+'">'+esc(playerName)+'</button>' : esc(playerName);
       const stats=[
         ["GPM",p.gold_per_min],["XPM",p.xp_per_min],["LH",p.last_hits],["DN",p.denies],["УРОН ГЕРОЯ",p.hero_damage]
       ];
@@ -149,7 +151,7 @@
       return '<article class="stratz-player-card">'+
         '<div class="stratz-card-top"><div class="stratz-hero-cell">'+
           (heroPic?'<img class="stratz-hero" src="'+esc(heroPic)+'" alt="'+esc(heroName)+'" loading="lazy">':'')+
-          '<div><b>'+esc(heroName)+'</b><small>'+esc(playerName)+'</small></div></div>'+
+          '<div><b>'+esc(heroName)+'</b><small>'+playerLink+'</small></div></div>'+
           '<div class="stratz-kda"><b>'+fmt(p.kills)+' / '+fmt(p.deaths)+' / '+fmt(p.assists)+'</b><small>K / D / A</small></div></div>'+
         '<div class="stratz-player-stats">'+stats.map(([label,value])=>'<div><small>'+label+'</small><b>'+fmt(value)+'</b></div>').join("")+'</div>'+
         '<div class="stratz-inventory"><span class="stratz-section-label">СОБРАННЫЕ ПРЕДМЕТЫ</span><div class="stratz-inventory-icons">'+
@@ -171,7 +173,55 @@
       '<section class="panel stratz-team-panel radiant-panel"><div class="stratz-team-heading"><h2><i></i> RADIANT · Силы Света</h2><span>'+(radiantWon?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span></div><div class="stratz-player-list">'+playerRows(radiant)+'</div></section>'+
       '<section class="panel stratz-team-panel dire-panel"><div class="stratz-team-heading"><h2><i></i> DIRE · Силы Тьмы</h2><span>'+(!radiantWon?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span></div><div class="stratz-player-list">'+playerRows(dire)+'</div></section>'+
       '<div class="stratz-footnote">Данные матча предоставлены OpenDota. История покупок и расширенные показатели отображаются, если они сохранены в записи матча.</div>';
+    panel.querySelectorAll("[data-player-id]").forEach(button => button.addEventListener("click", () => openPlayer(button.dataset.playerId)));
     document.getElementById("backToProfile")?.addEventListener("click",()=>{if(typeof navigate==="function")navigate("profile");});
+  document.getElementById("backToProfileFromPlayer")?.addEventListener("click",()=>{if(typeof navigate==="function")navigate("profile");});
+  bindIdSearch();
+  }
+
+  async function openPlayer(accountId) {
+    if (!/^\\d+$/.test(String(accountId)) || Number(accountId)<=0) return;
+    if (typeof navigate === "function") navigate("player");
+    if (!playerRoot) return;
+    playerRoot.innerHTML = '<div class="panel empty-state">Загружаем профиль игрока…</div>';
+    try {
+      const response = await apiFetch("/api/players/" + encodeURIComponent(accountId));
+      if (!response.ok) throw new Error("Player API HTTP " + response.status);
+      const data = await response.json();
+      const raw = data.player || {};
+      const profile = raw.profile || {};
+      const matches = data.matches || [];
+      const avatar = profile.avatarfull || profile.avatar || "";
+      const name = profile.personaname || ("Игрок #" + accountId);
+      const rank = raw.rank_tier ? "Rank tier " + raw.rank_tier : "Ранг не определён";
+      const rows = matches.map(m => {
+        const radiant = Number(m.player_slot)<128;
+        const won = Boolean(m.radiant_win)===radiant;
+        const hero = heroById[m.hero_id];
+        const img = heroImage(hero);
+        return '<button class="match-row match-open" data-match-id="'+esc(m.match_id)+'"><div class="match-result '+(won?'match-win':'match-loss')+'">'+(won?'Победа':'Поражение')+'</div><div class="match-main"><div class="match-hero-line">'+(img?'<img class="match-hero-image" src="'+esc(img)+'" alt="">':'')+'<b>'+esc(hero?.localized_name||"Неизвестный герой")+'</b></div><small>#'+esc(m.match_id)+' · '+duration(m.duration)+'</small></div><div class="match-kda"><b>'+[m.kills,m.deaths,m.assists].map(v=>Number(v)||0).join(" / ")+'</b><small>K / D / A</small></div></button>';
+      }).join("") || '<div class="empty-state">История матчей недоступна или скрыта настройками приватности.</div>';
+      playerRoot.innerHTML = '<div class="panel profile-card"><div class="profile-identity">'+(avatar?'<img class="profile-avatar" src="'+esc(avatar)+'" alt="">':'<div class="profile-avatar profile-avatar-fallback">DOTA</div>')+'<div class="profile-name"><h2>'+esc(name)+'</h2><p>Dota Account ID: '+esc(accountId)+'</p>'+(profile.profileurl?'<a href="'+esc(profile.profileurl)+'" target="_blank" rel="noopener">Открыть Steam-профиль ↗</a>':'')+'</div></div><div class="profile-stats"><div><small>MMR ESTIMATE</small><b>'+esc(raw.mmr_estimate??"—")+'</b></div><div><small>RANK</small><b>'+esc(rank)+'</b></div><div><small>ACCOUNT ID</small><b>'+esc(accountId)+'</b></div></div></div><div class="panel matches-panel"><div class="panel-heading"><div><div class="eyebrow">PLAYER MATCHES</div><h2>Последние матчи</h2></div><span class="trend neutral">OPENDOTA</span></div><div class="match-list">'+rows+'</div></div>';
+      playerRoot.querySelectorAll("[data-match-id]").forEach(button=>button.addEventListener("click",()=>openMatch(button.dataset.matchId)));
+    } catch(error) {
+      console.error("Public player lookup failed",error);
+      playerRoot.innerHTML = '<div class="panel empty-state">Не удалось найти игрока. Проверь ID, доступность профиля и настройки приватности.</div>';
+    }
+  }
+
+  function bindIdSearch() {
+    const playerForm=document.getElementById("playerIdSearch");
+    const matchForm=document.getElementById("matchIdSearch");
+    playerForm?.addEventListener("submit",event=>{
+      event.preventDefault();
+      const id=document.getElementById("playerIdInput")?.value.trim();
+      if(id) openPlayer(id);
+    });
+    matchForm?.addEventListener("submit",event=>{
+      event.preventDefault();
+      const id=document.getElementById("matchIdInput")?.value.trim();
+      if(id) openMatch(id);
+    });
   }
 
   async function loadProfile() {
