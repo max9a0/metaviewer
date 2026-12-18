@@ -27,3 +27,9 @@
 .detail-stats b{font:10px 'DM Mono',monospace;overflow-wrap:anywhere}
 .detail-stats small{font-size:8px;color:var(--muted)}
 @media(max-width:720px){.detail-players-grid{grid-template-columns:1fr}.match-row{gap:7px}.match-hero-image{width:45px;height:27px}.match-detail-panel{padding:12px}.detail-player{padding:10px}}
+
+.purchase-log{margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+.purchase-log summary{cursor:pointer;color:#c5c8ce;font-size:9px;font-weight:700}
+.purchase-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.purchase-entry{display:inline-flex;align-items:center;gap:5px;background:#282c32;border-radius:4px;padding:5px 7px;color:#d4d6da;font-size:8px}
+.purchase-entry small{color:#9da2aa;font:8px 'DM Mono',monospace}
