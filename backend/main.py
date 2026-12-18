@@ -69,6 +69,15 @@ class UserSession(Base):
     steam_id: Mapped[int] = mapped_column(ForeignKey("players.steam_id", ondelete="CASCADE"), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
+class MatchParseRequest(Base):
+    __tablename__ = "match_parse_requests"
+    match_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    job_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="queued")
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    retry_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
 def get_engine():
     url = os.getenv("DATABASE_URL", "").strip()
     if not url:
@@ -282,6 +291,76 @@ async def match_details(match_id: int):
     cache_set(cache_key, payload, ttl=900)
     return {"source": "OpenDota", "cached": False, "match": payload}
 
+async def auto_request_recent_parses(matches: list[dict[str, Any]]) -> dict[str, int]:
+    """
+    Pilot automation: ask OpenDota to parse up to three recent, unparsed matches.
+    OpenDota performs the replay retrieval and parsing; this is not our own parser.
+    """
+    checked = 0
+    requested = 0
+    now = datetime.now(timezone.utc)
+    candidates = []
+    for match in matches[:3]:
+        match_id = match.get("match_id")
+        start_time = match.get("start_time")
+        if not match_id:
+            continue
+        # Valve replay files are only retained for a limited time; avoid old matches.
+        if start_time and now.timestamp() - float(start_time) > 10 * 24 * 60 * 60:
+            continue
+        candidates.append(int(match_id))
+
+    if not candidates:
+        return {"checked": 0, "requested": 0}
+
+    db = get_db()
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(18.0, connect=8.0)) as client:
+            for match_id in candidates:
+                existing = db.get(MatchParseRequest, match_id)
+                if existing and (not existing.retry_after or existing.retry_after > now):
+                    continue
+                checked += 1
+                try:
+                    detail_response = await client.get(f"https://api.opendota.com/api/matches/{match_id}")
+                    if detail_response.status_code == 404:
+                        continue
+                    detail_response.raise_for_status()
+                    detail = detail_response.json() or {}
+                    if detail.get("parsed_at"):
+                        record = existing or MatchParseRequest(match_id=match_id)
+                        record.status = "parsed"
+                        record.error = None
+                        record.retry_after = None
+                        db.add(record)
+                        db.commit()
+                        continue
+
+                    parse_response = await client.post(f"https://api.opendota.com/api/request/{match_id}")
+                    parse_response.raise_for_status()
+                    parse_payload = parse_response.json() or {}
+                    job_id = (parse_payload.get("job") or {}).get("jobId")
+                    record = existing or MatchParseRequest(match_id=match_id)
+                    record.job_id = str(job_id) if job_id is not None else None
+                    record.status = "queued"
+                    record.requested_at = now
+                    record.retry_after = now + timedelta(hours=12)
+                    record.error = None
+                    db.add(record)
+                    db.commit()
+                    requested += 1
+                except (httpx.HTTPError, ValueError) as exc:
+                    record = existing or MatchParseRequest(match_id=match_id)
+                    record.status = "retry"
+                    record.retry_after = now + timedelta(hours=1)
+                    record.error = str(exc)[:480]
+                    db.add(record)
+                    db.commit()
+    finally:
+        db.close()
+    return {"checked": checked, "requested": requested}
+
+
 @app.get("/api/me/matches")
 async def my_matches(request: Request, limit: int = 20):
     player = get_current_player(request)
@@ -293,7 +372,18 @@ async def my_matches(request: Request, limit: int = 20):
             matches = r.json()
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(status_code=502, detail="OpenDota match history is temporarily unavailable") from exc
-    return {"source": "OpenDota", "matches": matches[:limit] if isinstance(matches, list) else []}
+    match_list = matches[:limit] if isinstance(matches, list) else []
+    parse_automation = {"checked": 0, "requested": 0}
+    try:
+        parse_automation = await auto_request_recent_parses(match_list)
+    except Exception:
+        # Match history must remain available even if the optional parse queue is down.
+        pass
+    return {
+        "source": "OpenDota",
+        "matches": match_list,
+        "parse_automation": parse_automation,
+    }
 
 @app.post("/auth/logout")
 async def logout(request: Request, response: Response):
