@@ -43,7 +43,7 @@
     return "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/" + encodeURIComponent(name) + ".png";
   }
 
-  function signedInView(player, matches) {
+  function signedInView(player, matches, parseAutomation = null) {
     const avatar = player.avatar ? `<img class="profile-avatar" src="${esc(player.avatar)}" alt="">` : '<div class="profile-avatar profile-avatar-fallback">MV</div>';
     const mmr = player.mmr_estimate ?? "—";
     const rank = player.rank_tier ? "Rank tier " + player.rank_tier : "Ранг не определён";
@@ -58,10 +58,11 @@
       return `<button class="match-row match-open" data-match-id="${esc(m.match_id)}" type="button"><div class="match-result ${cls}">${result}</div><div class="match-main"><div class="match-hero-line">${img?`<img class="match-hero-image" src="${esc(img)}" alt="">`:""}<b>${esc(hero?.localized_name || "Неизвестный герой")}</b></div><small>#${esc(m.match_id)} · ${duration(m.duration)} · ${esc(m.lobby_type === 7 ? "Ранговый" : "Публичный/другой")}</small></div><div class="match-kda"><b>${kda}</b><small>K / D / A</small></div><div class="match-gpm"><b>${Number(m.gold_per_min)||0}</b><small>GPM</small></div></button>`;
     }).join("") || '<div class="empty-state">История матчей пока недоступна или скрыта настройками Steam.</div>';
 
+    const parseStatusMarkup = '<div class="parse-status-panel"><b>АВТОРАЗБОР МАТЧЕЙ</b><span>Проверено: '+esc(parseAutomation?.checked ?? 0)+' · Отправлено на разбор: '+esc(parseAutomation?.requested ?? 0)+'</span><small>'+(Number(parseAutomation?.requested)>0?'Запросы отправлены. Разбор занимает время; проверь матч позже.':'Новых запросов сейчас нет. Возможно, матчи уже разобраны или повторный запрос пока ограничен.')+'</small></div>';
     root.innerHTML = `
       <div class="panel profile-card"><div class="profile-identity">${avatar}<div class="profile-name"><h2>${esc(player.personaname)}</h2><p>SteamID64: ${esc(player.steam_id)}</p><a href="${esc(player.profile_url || "#")}" target="_blank" rel="noopener">Открыть Steam-профиль ↗</a></div><button class="outline-button" id="steamLogout">Выйти</button></div>
       <div class="profile-stats"><div><small>MMR ESTIMATE</small><b>${esc(mmr)}</b></div><div><small>RANK</small><b>${esc(rank)}</b></div><div><small>ACCOUNT ID</small><b>${esc(player.account_id)}</b></div></div></div>
-      <div class="panel matches-panel"><div class="panel-heading"><div><div class="eyebrow">RECENT MATCHES</div><h2>Последние матчи</h2></div><span class="trend neutral">OPENDOTA</span></div><div class="match-list">${matchRows}</div></div>
+      <div class="panel matches-panel"><div class="panel-heading"><div><div class="eyebrow">RECENT MATCHES</div><h2>Последние матчи</h2></div><span class="trend neutral">OPENDOTA</span></div>${parseStatusMarkup}<div class="match-list">${matchRows}</div></div>
       <p class="profile-source-note">Источник: OpenDota. MetaViewer автоматически отправляет до 3 последних матчей на разбор, если подробных данных ещё нет. После обработки обнови страницу матча. Это первый этап автоматизации; отдельный собственный парсер реплеев пока не подключён.</p>`;
     document.getElementById("steamLogout")?.addEventListener("click", async () => {
       await apiFetch("/auth/logout", {method:"POST"});
@@ -194,7 +195,7 @@
       const itemsData = itemsResponse.ok ? await itemsResponse.json() : {items:{}};
       heroById = Object.fromEntries((heroesData.heroes || []).map(h => [h.id,h]));
       itemById = itemsData.items || {};
-      signedInView(player, Array.isArray(matchData.matches) ? matchData.matches : []);
+      signedInView(player, Array.isArray(matchData.matches) ? matchData.matches : [], matchData.parse_automation || null);
     } catch (error) {
       console.error("Profile load failed", error);
       root.innerHTML = '<div class="panel empty-panel"><div class="empty-symbol">!</div><h2>Не удалось загрузить профиль</h2><p>Проверь Render: DATABASE_URL и успешный деплой backend. Затем обнови страницу.</p><button class="outline-button" id="profileRetry">Повторить</button></div>';
