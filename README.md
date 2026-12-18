@@ -54,3 +54,18 @@ Telegram `initData` must be validated server-side before trusting user identity 
 6. Implement matchups, item timings, skill builds and patch comparisons.
 7. Add pro-scene drafts and player/team views.
 8. Add user preferences and meaningful change notifications.
+
+
+## Render backend (new)
+
+A FastAPI backend is configured in `backend/` with a Render Blueprint in `render.yaml`.
+
+### Deploy
+
+1. Open the Render Dashboard and choose **New → Blueprint**.
+2. Connect the GitHub repository `max9a0/metaviewer`.
+3. Select branch `main` and deploy the Blueprint from `render.yaml`.
+4. When prompted, set `STRATZ_API_TOKEN` to the token created at STRATZ. Keep it in Render only; never commit it to GitHub or put it in frontend JavaScript.
+5. After deployment, test `/health`, `/api/status`, `/api/heroes`, and `/api/stratz/check` on the generated `onrender.com` URL.
+
+The free Render web service may spin down after 15 minutes without traffic and take about a minute to wake up. This backend currently provides health/status checks, a cached OpenDota hero-stats endpoint, and a minimal STRATZ authentication/connectivity check. It is the deployment foundation; the frontend will be switched to this API after the service URL is available.
