@@ -87,8 +87,15 @@ def get_db():
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
+def get_session_token(request: Request) -> str | None:
+    authorization = request.headers.get("authorization", "")
+    if authorization.lower().startswith("bearer "):
+        return authorization[7:].strip()
+    return request.cookies.get("mv_session")
+
+
 def get_current_player(request: Request):
-    token = request.cookies.get("mv_session")
+    token = get_session_token(request)
     if not token:
         raise HTTPException(status_code=401, detail="Not signed in with Steam")
     db = get_db()
@@ -208,11 +215,9 @@ async def steam_callback(request: Request):
     finally:
         db.close()
 
-    redirect = RedirectResponse(FRONTEND_URL.rstrip("/") + "/?steam_login=success", status_code=302)
-    redirect.set_cookie(
-        "mv_session", raw_session, max_age=30*24*60*60, httponly=True,
-        secure=True, samesite="none", path="/",
-    )
+    # Return the opaque session in the URL fragment. Fragments are not sent to
+    # web servers or included in referrer headers, avoiding third-party cookie blocking.
+    redirect = RedirectResponse(FRONTEND_URL.rstrip("/") + "/#steam_session=" + raw_session, status_code=302)
     return redirect
 
 @app.get("/api/me")
@@ -292,7 +297,7 @@ async def my_matches(request: Request, limit: int = 20):
 
 @app.post("/auth/logout")
 async def logout(request: Request, response: Response):
-    token = request.cookies.get("mv_session")
+    token = get_session_token(request)
     if token:
         db = get_db()
         try:
