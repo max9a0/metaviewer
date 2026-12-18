@@ -14,3 +14,9 @@ services:
         sync: false
       - key: CORS_ORIGINS
         value: https://max9a0.github.io,https://web.telegram.org,https://t.me
+      - key: DATABASE_URL
+        sync: false
+      - key: PUBLIC_API_URL
+        value: https://metaviewer-api.onrender.com
+      - key: FRONTEND_URL
+        value: https://max9a0.github.io/metaviewer/
