@@ -383,3 +383,8 @@
  .meta-leaders-table .hero-table-image{width:21px;height:13px}
  .meta-leaders-table .hero-cell{gap:4px;font-size:8px}
 }
+
+
+/* Player and match ID lookup */
+.id-search-panel{padding:16px;margin-bottom:14px}.id-search-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.id-search-grid form{display:grid;gap:7px;min-width:0}.id-search-grid label{font-size:10px;color:var(--muted);font-weight:700}.id-search-grid form>div{display:flex;gap:7px;min-width:0}.id-search-grid input{width:100%;min-width:0;background:#171a1f;border:1px solid #303640;border-radius:6px;color:var(--text);padding:10px 11px;font:12px 'DM Mono',monospace;outline:none}.id-search-grid input:focus{border-color:var(--red)}.id-search-grid button{flex:none}.match-player-link{display:inline;padding:0;border:0;background:none;color:#c4cbd5;text-decoration:underline;text-decoration-color:#666f7b;text-underline-offset:3px;font:inherit;cursor:pointer}.match-player-link:hover{color:#fff;text-decoration-color:var(--red)}#page-player{min-width:0;overflow-x:hidden}#playerPageRoot{min-width:0;width:100%}
+@media(max-width:620px){.id-search-grid{grid-template-columns:minmax(0,1fr)}.id-search-panel{padding:12px}.id-search-grid input{font-size:11px}}
