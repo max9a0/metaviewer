@@ -112,7 +112,25 @@ async def stratz_check():
         raise HTTPException(status_code=502, detail="Could not reach STRATZ API") from exc
 
     if response.status_code in (401, 403):
-        # Return upstream diagnostics, never the request headers or token.
+        # Cloudflare challenge pages are served before GraphQL authentication.
+        upstream_text = response.text[:2000].lower()
+        is_cloudflare_challenge = (
+            "just a moment" in upstream_text
+            or "cf-chl-" in upstream_text
+            or response.headers.get("cf-mitigated", "").lower() == "challenge"
+        )
+        if is_cloudflare_challenge:
+            raise HTTPException(
+                status_code=502,
+                detail={
+                    "message": "STRATZ request blocked by Cloudflare before GraphQL authentication",
+                    "upstream_status": response.status_code,
+                    "cf_ray": response.headers.get("cf-ray"),
+                    "cf_mitigated": response.headers.get("cf-mitigated"),
+                    "hint": "This is a hosting/network access block, not proof of an invalid token. Contact STRATZ support with the CF-Ray value and ask whether Render outbound IPs can access the API.",
+                },
+            )
+
         upstream_message = " ".join(response.text.split())[:400]
         raise HTTPException(
             status_code=502,
