@@ -15,7 +15,7 @@ This repository contains the frontend MVP with an initial live data integration:
 - Meta Radar signal cards
 - Pro Scene, Patch Lab, Builds and Settings sections
 
-> **Data status:** Hero win rate and pick rate are loaded from the OpenDota `heroStats` endpoint. Other areas that require historical snapshots (Meta Radar, trends, item builds and pro analysis) remain explicitly unavailable until the backend ingestion pipeline is deployed. The browser caches the hero response for 10 minutes.
+> **Data status:** Hero win rate and pick rate are loaded from the OpenDota `heroStats` endpoint. Other areas that require historical snapshots (Meta Radar, trends, item builds and pro analysis) remain explicitly unavailable until the backend ingestion pipeline is deployed. The browser caches the hero response for 10 minutes. This direct browser integration is an initial validation step, not the final public architecture: OpenDota documents a 50,000-call monthly free quota and a 60 requests/minute rate limit. Move requests behind a shared backend cache before scaling to a larger audience.
 
 ## Run locally
 
