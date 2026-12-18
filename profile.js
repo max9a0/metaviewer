@@ -62,7 +62,7 @@
       <div class="panel profile-card"><div class="profile-identity">${avatar}<div class="profile-name"><h2>${esc(player.personaname)}</h2><p>SteamID64: ${esc(player.steam_id)}</p><a href="${esc(player.profile_url || "#")}" target="_blank" rel="noopener">Открыть Steam-профиль ↗</a></div><button class="outline-button" id="steamLogout">Выйти</button></div>
       <div class="profile-stats"><div><small>MMR ESTIMATE</small><b>${esc(mmr)}</b></div><div><small>RANK</small><b>${esc(rank)}</b></div><div><small>ACCOUNT ID</small><b>${esc(player.account_id)}</b></div></div></div>
       <div class="panel matches-panel"><div class="panel-heading"><div><div class="eyebrow">RECENT MATCHES</div><h2>Последние матчи</h2></div><span class="trend neutral">OPENDOTA</span></div><div class="match-list">${matchRows}</div></div>
-      <p class="profile-source-note">Источник: OpenDota. Нажми на матч, чтобы открыть отдельную страницу аналитики. Данные могут отсутствовать, если профиль или история матчей скрыты.</p>`;
+      <p class="profile-source-note">Источник: OpenDota. MetaViewer автоматически отправляет до 3 последних матчей на разбор, если подробных данных ещё нет. После обработки обнови страницу матча. Это первый этап автоматизации; отдельный собственный парсер реплеев пока не подключён.</p>`;
     document.getElementById("steamLogout")?.addEventListener("click", async () => {
       await apiFetch("/auth/logout", {method:"POST"});
       localStorage.removeItem("mv_session_token");
