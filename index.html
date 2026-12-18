@@ -28,7 +28,7 @@
         <button class="nav-item" data-page="patch"><span class="nav-icon">↗</span><span data-i18n="patch">Патчи</span></button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="patch-card"><span class="eyebrow" data-i18n="currentPatch">ТЕКУЩИЙ ПАТЧ</span><strong>—</strong><span class="patch-status"><i></i><span data-i18n="demoData">Демо-данные</span></span></div>
+        <div class="patch-card"><span class="eyebrow" data-i18n="currentPatch">ТЕКУЩИЙ ПАТЧ</span><strong>—</strong><span class="patch-status"><i></i><span>OpenDota API</span></span></div>
         <button class="nav-item settings-link" data-page="settings"><span class="nav-icon">⚙</span><span data-i18n="settings">Настройки</span></button>
       </div>
     </aside>
@@ -48,7 +48,7 @@
           <article class="stat-card"><div class="stat-top"><span data-i18n="patch">ПАТЧ</span><span class="stat-icon">↗</span></div><strong>LIVE</strong><div class="stat-foot"><span class="muted">OpenDota hero stats</span><span class="trend neutral">SOURCE</span></div></article>
         </div>
         <div class="content-grid">
-          <article class="panel chart-panel"><div class="panel-heading"><div><div class="eyebrow" data-i18n="trendAnalysis">TREND ANALYSIS</div><h2 data-i18n="metaActivity">Активность меты</h2></div><select id="chartRange"><option value="7">7 дней</option><option value="14">14 дней</option><option value="30">30 дней</option></select></div><div class="empty-panel"><div class="empty-symbol">⌁</div><h3>Исторический график формируется</h3><p>Показываем только проверенные текущие значения. Для графика динамики сначала нужно ежедневно сохранять статистические снимки.</p></div></article>
+          <article class="panel chart-panel"><div class="panel-heading"><div><div class="eyebrow" data-i18n="trendAnalysis">TREND ANALYSIS</div><h2 data-i18n="metaActivity">Активность меты</h2></div><span class="trend neutral">HISTORY PENDING</span></div><div class="empty-panel"><div class="empty-symbol">⌁</div><h3>Исторический график формируется</h3><p>Показываем только проверенные текущие значения. Для графика динамики сначала нужно ежедневно сохранять статистические снимки.</p></div></article>
           <article class="panel radar-summary"><div class="panel-heading"><div><div class="eyebrow" data-i18n="earlySignals">EARLY SIGNALS</div><h2>Meta Radar</h2></div><span class="radar-count">03</span></div><p class="panel-description" data-i18n="radarDescription">Герои, чья эффективность растёт быстрее общей меты.</p><div id="radarPreview" class="signal-list"></div><button class="text-button" data-goto="radar"><span data-i18n="openRadar">Открыть радар</span> <b>↗</b></button></article>
         </div>
         <article class="panel table-panel"><div class="panel-heading"><div><div class="eyebrow" data-i18n="performanceIndex">LIVE HERO STATS</div><h2 data-i18n="topHeroes">Лидеры меты</h2></div><button class="text-button" data-goto="heroes"><span data-i18n="allHeroes">Все герои</span> <b>↗</b></button></div><div class="table-scroll"><table><thead><tr><th data-i18n="hero">ГЕРОЙ</th><th data-i18n="role">РОЛЬ</th><th>WIN RATE</th><th>PICK RATE</th><th>ИЗМЕНЕНИЕ</th><th>INDEX</th></tr></thead><tbody id="topHeroes"></tbody></table></div></article>
