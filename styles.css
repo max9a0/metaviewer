@@ -283,3 +283,70 @@
   .stratz-item{width:23px;height:23px}
   .stratz-expanded-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Rebuilt match detail cards: one predictable layout for narrow Telegram WebViews */
+#page-match,#matchPageRoot{box-sizing:border-box;min-width:0;width:100%;max-width:100%;overflow-x:hidden}
+#page-match * ,#matchPageRoot *{box-sizing:border-box}
+#page-match .stratz-team-panel{width:100%;max-width:100%;min-width:0;padding:0;overflow:hidden}
+.stratz-player-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px;min-width:0}
+.stratz-player-card{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%;padding:13px;border:1px solid #2b3038;border-radius:9px;background:linear-gradient(145deg,#1d2127,#17191e);overflow:hidden}
+.stratz-card-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;min-width:0}
+.stratz-card-top .stratz-hero-cell{display:flex;gap:10px;align-items:center;min-width:0}
+.stratz-card-top .stratz-hero{width:88px;height:52px;flex:none;object-fit:cover;border-radius:5px}
+.stratz-card-top .stratz-hero-cell>div{display:grid;gap:4px;min-width:0}
+.stratz-card-top .stratz-hero-cell b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stratz-card-top .stratz-hero-cell small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.stratz-card-top .stratz-kda{display:grid;gap:4px;text-align:right;white-space:nowrap}
+.stratz-card-top .stratz-kda b{font:700 12px 'DM Mono',monospace}
+.stratz-card-top .stratz-kda small{font:8px 'DM Mono',monospace;color:var(--muted)}
+.stratz-player-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;min-width:0}
+.stratz-player-stats>div{display:grid;gap:4px;min-width:0;padding:8px 3px;text-align:center;border-radius:5px;background:#ffffff07}
+.stratz-player-stats small{font:7px 'DM Mono',monospace;color:#9298a2;white-space:nowrap}
+.stratz-player-stats b{font:700 10px 'DM Mono',monospace;overflow-wrap:anywhere}
+.stratz-inventory{display:grid;gap:7px;min-width:0}
+.stratz-section-label{font:8px 'DM Mono',monospace;letter-spacing:.6px;color:#969ca6}
+.stratz-inventory-icons{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0;min-height:27px}
+.stratz-inventory-icons .stratz-item{width:28px;height:28px;object-fit:contain;background:#292e36;border-radius:4px}
+.stratz-inventory-icons .stratz-item.neutral{border:1px solid #927849}
+.stratz-purchase-details,.stratz-extra-details{min-width:0;border-top:1px solid #ffffff10;padding-top:8px}
+.stratz-purchase-details summary,.stratz-extra-details summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#c5cad2;font-size:10px;font-weight:700}
+.stratz-purchase-details summary::-webkit-details-marker,.stratz-extra-details summary::-webkit-details-marker{display:none}
+.stratz-purchase-details summary span{color:#969ca6;font:9px 'DM Mono',monospace}
+.stratz-purchase-timeline{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;min-width:0}
+.stratz-purchase-item{display:inline-flex;align-items:center;gap:3px;padding:3px 4px;border-radius:4px;background:#ffffff08;border:1px solid #ffffff0d;max-width:100%}
+.stratz-purchase-item img{width:22px;height:22px;object-fit:contain}
+.stratz-purchase-item small{font:8px 'DM Mono',monospace;color:#aeb4be}
+.stratz-no-purchases{font-size:9px;color:#8e949e;line-height:1.4}
+.stratz-extra-details .stratz-expanded-grid{margin:8px 0 0;padding:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){
+ #page-match{padding-left:0!important;padding-right:0!important}
+ .match-page-toolbar{padding:0 2px;flex-wrap:wrap;gap:8px}
+ .stratz-match-hero{padding:13px!important;margin-bottom:9px}
+ .stratz-match-score{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)!important;gap:3px!important}
+ .stratz-team-score b{font-size:23px!important}
+ .stratz-team-score small{font-size:8px}
+ .stratz-score-center strong{font-size:8px;line-height:1.35}
+ .stratz-match-meta{display:flex;flex-wrap:wrap;gap:5px;font-size:8px}
+ .stratz-team-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
+ .stratz-team-summary>div{padding:8px;min-width:0}
+ .stratz-team-summary small{font-size:7px}
+ .stratz-team-summary b{font-size:12px}
+ .stratz-player-list{grid-template-columns:minmax(0,1fr);gap:8px;padding:8px}
+ .stratz-player-card{padding:11px;gap:10px}
+ .stratz-card-top .stratz-hero{width:92px;height:55px}
+ .stratz-card-top .stratz-hero-cell b{font-size:12px}
+ .stratz-card-top .stratz-hero-cell small{font-size:10px}
+ .stratz-player-stats{gap:4px}
+ .stratz-player-stats>div{padding:7px 1px}
+ .stratz-player-stats small{font-size:7px}
+ .stratz-player-stats b{font-size:9px}
+ .stratz-inventory-icons .stratz-item{width:29px;height:29px}
+ .stratz-purchase-item img{width:23px;height:23px}
+}
+@media(max-width:360px){
+ .stratz-card-top{grid-template-columns:minmax(0,1fr) auto;gap:5px}
+ .stratz-card-top .stratz-hero{width:76px;height:47px}
+ .stratz-card-top .stratz-kda b{font-size:10px}
+ .stratz-player-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
