@@ -175,8 +175,6 @@
       '<div class="stratz-footnote">Данные матча предоставлены OpenDota. История покупок и расширенные показатели отображаются, если они сохранены в записи матча.</div>';
     panel.querySelectorAll("[data-player-id]").forEach(button => button.addEventListener("click", () => openPlayer(button.dataset.playerId)));
     document.getElementById("backToProfile")?.addEventListener("click",()=>{if(typeof navigate==="function")navigate("profile");});
-  document.getElementById("backToProfileFromPlayer")?.addEventListener("click",()=>{if(typeof navigate==="function")navigate("profile");});
-  bindIdSearch();
   }
 
   async function openPlayer(accountId) {
