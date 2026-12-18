@@ -350,3 +350,36 @@
  .stratz-card-top .stratz-kda b{font-size:10px}
  .stratz-player-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+
+/* Compact meta leaders: keep every column visible without horizontal scrolling */
+.meta-leaders-table-wrap{overflow-x:hidden!important}
+.meta-leaders-table{width:100%;table-layout:fixed;white-space:normal}
+.meta-leaders-table th,.meta-leaders-table td{padding:9px 7px;overflow:hidden;text-overflow:ellipsis}
+.meta-leaders-table th:nth-child(1),.meta-leaders-table td:nth-child(1){width:34%}
+.meta-leaders-table th:nth-child(2),.meta-leaders-table td:nth-child(2){width:19%}
+.meta-leaders-table th:nth-child(3),.meta-leaders-table td:nth-child(3){width:15%}
+.meta-leaders-table th:nth-child(4),.meta-leaders-table td:nth-child(4){width:16%}
+.meta-leaders-table th:nth-child(5),.meta-leaders-table td:nth-child(5){width:16%}
+.meta-leaders-table .hero-cell{gap:7px;min-width:0;white-space:nowrap}
+.meta-leaders-table .hero-cell span{overflow:hidden;text-overflow:ellipsis}
+.meta-leaders-table .hero-table-image{display:block;width:34px;height:20px;object-fit:cover;object-position:center 25%;border-radius:3px;flex:none}
+.meta-leaders-table .mini-token{width:25px;height:20px;flex:none;font-size:8px}
+@media(max-width:720px){
+ .meta-leaders-table th,.meta-leaders-table td{padding:8px 4px;font-size:9px}
+ .meta-leaders-table th{font-size:7px;letter-spacing:0}
+ .meta-leaders-table th:nth-child(1),.meta-leaders-table td:nth-child(1){width:32%}
+ .meta-leaders-table th:nth-child(2),.meta-leaders-table td:nth-child(2){width:19%}
+ .meta-leaders-table th:nth-child(3),.meta-leaders-table td:nth-child(3){width:15%}
+ .meta-leaders-table th:nth-child(4),.meta-leaders-table td:nth-child(4){width:17%}
+ .meta-leaders-table th:nth-child(5),.meta-leaders-table td:nth-child(5){width:17%}
+ .meta-leaders-table .hero-cell{gap:5px;font-size:9px}
+ .meta-leaders-table .hero-table-image{width:25px;height:15px}
+ .meta-leaders-table .mini-token{width:20px;height:17px;font-size:7px}
+}
+@media(max-width:380px){
+ .meta-leaders-table th,.meta-leaders-table td{padding:7px 3px;font-size:8px}
+ .meta-leaders-table th{font-size:6px}
+ .meta-leaders-table .hero-table-image{width:21px;height:13px}
+ .meta-leaders-table .hero-cell{gap:4px;font-size:8px}
+}
