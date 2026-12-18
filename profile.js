@@ -262,6 +262,20 @@
 
   document.getElementById("backToProfile")?.addEventListener("click",()=>{if(typeof navigate==="function")navigate("profile");});
   document.getElementById("backToProfileFromPlayer")?.addEventListener("click",()=>{if(typeof navigate==="function")navigate("profile");});
+  const searchToggle=document.getElementById("globalSearchToggle");
+  const searchPopover=document.getElementById("globalSearchPopover");
+  searchToggle?.addEventListener("click",()=>{
+    const opening=searchPopover?.hidden ?? true;
+    if(searchPopover) searchPopover.hidden=!opening;
+    searchToggle.setAttribute("aria-expanded",String(opening));
+    if(opening) document.getElementById("playerIdInput")?.focus();
+  });
+  document.addEventListener("click",event=>{
+    if(searchPopover && !searchPopover.hidden && !event.target.closest(".global-search-wrap")){
+      searchPopover.hidden=true;
+      searchToggle?.setAttribute("aria-expanded","false");
+    }
+  });
   document.getElementById("playerIdSearch")?.addEventListener("submit",event=>{
     event.preventDefault();
     const id=document.getElementById("playerIdInput")?.value.trim();
