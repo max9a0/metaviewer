@@ -97,59 +97,79 @@
     const radiant = players.filter(p=>Number(p.player_slot)<128);
     const dire = players.filter(p=>Number(p.player_slot)>=128);
     const sideStats = list => ({
-      kills:list.reduce((s,p)=>s+(Number(p.kills)||0),0),
       networth:list.reduce((s,p)=>s+(Number(p.net_worth)||0),0),
       towers:list.reduce((s,p)=>s+(Number(p.tower_damage)||0),0)
     });
     const rs=sideStats(radiant), ds=sideStats(dire);
     const fmt=n=>Number(n||0).toLocaleString("ru-RU");
-    const playerRows = (list, won) => list.map(p=>{
+    const itemByNumericId = Object.values(itemById || {}).reduce((acc,item)=>{
+      if (item && item.id !== undefined && item.id !== null) acc[String(item.id)] = item;
+      return acc;
+    },{});
+    const resolveItem = value => {
+      if (value === undefined || value === null || value === 0 || value === "0") return null;
+      return itemById[String(value)] || itemByNumericId[String(value)] || null;
+    };
+    const itemMarkup = (item, extraClass="") => {
+      const src=itemImage(item);
+      if (!src) return "";
+      const name=item.dname||item.name||"Предмет";
+      return '<img class="stratz-item '+extraClass+'" src="'+esc(src)+'" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy" onerror="this.style.display=\'none\'">';
+    };
+    const playerRows = list => list.map(p=>{
       const hero=heroById[p.hero_id];
       const heroName=hero?.localized_name||("Hero "+p.hero_id);
       const heroPic=heroImage(hero);
-      const slots=[p.item_0,p.item_1,p.item_2,p.item_3,p.item_4,p.item_5].map(id=>itemById[id]).filter(Boolean);
-      const items=slots.map(item=>{
-        const src=itemImage(item);
-        return src?'<img class="stratz-item" src="'+esc(src)+'" alt="'+esc(item.dname||item.name)+'" title="'+esc(item.dname||item.name)+'" loading="lazy" onerror="this.style.display=\'none\'">':"";
-      }).join("");
-      const neutral=itemById[p.item_neutral];
-      const neutralSrc=itemImage(neutral);
+      const finalItems=[p.item_0,p.item_1,p.item_2,p.item_3,p.item_4,p.item_5].map(resolveItem).filter(Boolean);
+      const neutral=resolveItem(p.item_neutral);
+      const purchases=(Array.isArray(p.purchase_log)?p.purchase_log:[])
+        .filter(x=>x && x.key)
+        .slice()
+        .sort((a,b)=>(Number(a.time)||0)-(Number(b.time)||0));
       const playerName=p.personaname||"Игрок";
-      const isUser=Boolean(p.isRadiant===undefined ? p.account_id && String(p.account_id)===String(window.__mvAccountId||"") : false);
-      return '<div class="stratz-player-row">'+
-        '<div class="stratz-hero-cell">'+(heroPic?'<img class="stratz-hero" src="'+esc(heroPic)+'" alt="">':'')+
-        '<div><b>'+esc(heroName)+'</b><small>'+esc(playerName)+(isUser?' · YOU':'')+'</small></div></div>'+
-        '<div class="stratz-kda"><b>'+fmt(p.kills)+' / '+fmt(p.deaths)+' / '+fmt(p.assists)+'</b><small>K / D / A</small></div>'+
-        '<div class="stratz-value"><b>'+fmt(p.gold_per_min)+'</b><small>GPM</small></div>'+
-        '<div class="stratz-value"><b>'+fmt(p.xp_per_min)+'</b><small>XPM</small></div>'+
-        '<div class="stratz-value"><b>'+fmt(p.last_hits)+'</b><small>LH</small></div>'+
-        '<div class="stratz-value"><b>'+fmt(p.denies)+'</b><small>DN</small></div>'+
-        '<div class="stratz-value"><b>'+fmt(p.hero_damage)+'</b><small>HERO DMG</small></div>'+
-        '<div class="stratz-items">'+(items||'<span class="muted">—</span>')+(neutralSrc?'<img class="stratz-item neutral" src="'+esc(neutralSrc)+'" alt="" title="Нейтральный предмет">':"")+'</div>'+
-        '<details class="stratz-expand"><summary>+</summary><div class="stratz-expanded-grid">'+
-        '<span><small>Уровень</small><b>'+fmt(p.level)+'</b></span><span><small>Net worth</small><b>'+fmt(p.net_worth)+'</b></span>'+
-        '<span><small>Урон строениям</small><b>'+fmt(p.tower_damage)+'</b></span><span><small>Лечение</small><b>'+fmt(p.hero_healing)+'</b></span>'+
-        '<span><small>Варды observer / sentry</small><b>'+fmt(p.obs_placed)+' / '+fmt(p.sen_placed)+'</b></span>'+
-        '<span><small>Рошан</small><b>'+fmt(p.roshans_killed)+'</b></span></div>'+
-        (p.purchase_log?.length?'<div class="stratz-purchases">'+p.purchase_log.filter(x=>x.key&&itemById[x.key]).slice(-15).map(x=>'<span>'+esc(itemById[x.key].dname||itemById[x.key].name)+' <i>'+Math.floor((Number(x.time)||0)/60)+'m</i></span>').join("")+'</div>':"")+
-        '</details></div>';
+      const stats=[
+        ["GPM",p.gold_per_min],["XPM",p.xp_per_min],["LH",p.last_hits],["DN",p.denies],["УРОН ГЕРОЯ",p.hero_damage]
+      ];
+      const purchaseMarkup=purchases.length
+        ? purchases.map(x=>{
+            const item=resolveItem(x.key);
+            const src=itemImage(item);
+            const label=item?.dname||item?.name||String(x.key).replace(/^item_/,"").replace(/_/g," ");
+            return '<span class="stratz-purchase-item" title="'+esc(label)+' · '+Math.floor((Number(x.time)||0)/60)+' мин">'+
+              (src?'<img src="'+esc(src)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+
+              '<small>'+Math.floor((Number(x.time)||0)/60)+'m</small></span>';
+          }).join("")
+        : '<span class="stratz-no-purchases">История покупок недоступна для этого матча</span>';
+      const extra=[
+        ["Уровень",p.level],["Net worth",p.net_worth],["Урон строениям",p.tower_damage],
+        ["Лечение",p.hero_healing],["Варды observer / sentry",(Number(p.obs_placed)||0)+" / "+(Number(p.sen_placed)||0)],
+        ["Рошан",p.roshans_killed]
+      ];
+      return '<article class="stratz-player-card">'+
+        '<div class="stratz-card-top"><div class="stratz-hero-cell">'+
+          (heroPic?'<img class="stratz-hero" src="'+esc(heroPic)+'" alt="'+esc(heroName)+'" loading="lazy">':'')+
+          '<div><b>'+esc(heroName)+'</b><small>'+esc(playerName)+'</small></div></div>'+
+          '<div class="stratz-kda"><b>'+fmt(p.kills)+' / '+fmt(p.deaths)+' / '+fmt(p.assists)+'</b><small>K / D / A</small></div></div>'+
+        '<div class="stratz-player-stats">'+stats.map(([label,value])=>'<div><small>'+label+'</small><b>'+fmt(value)+'</b></div>').join("")+'</div>'+
+        '<div class="stratz-inventory"><span class="stratz-section-label">СОБРАННЫЕ ПРЕДМЕТЫ</span><div class="stratz-inventory-icons">'+
+          (finalItems.map(item=>itemMarkup(item)).join("")||'<span class="stratz-no-purchases">Инвентарь не записан</span>')+
+          (neutral?itemMarkup(neutral,"neutral"):"")+'</div></div>'+
+        '<details class="stratz-purchase-details" open><summary>История покупок <span>'+purchases.length+'</span></summary><div class="stratz-purchase-timeline">'+purchaseMarkup+'</div></details>'+
+        '<details class="stratz-extra-details"><summary>Дополнительная статистика</summary><div class="stratz-expanded-grid">'+
+          extra.map(([label,value])=>'<span><small>'+label+'</small><b>'+fmt(value)+'</b></span>').join("")+
+        '</div></details></article>';
     }).join("");
-    const resultText=radiantWon?"Победа Сил Света":"Победа Сил Тьмы";
-    const score=(list)=>list.reduce((s,p)=>s+(Number(p.kills)||0),0);
+    const score=list=>list.reduce((s,p)=>s+(Number(p.kills)||0),0);
     panel.innerHTML =
-      '<div class="stratz-match-hero">'+
-        '<div class="eyebrow">MATCH ID · '+esc(match.match_id)+'</div>'+
-        '<div class="stratz-match-score"><div class="stratz-team-score radiant"><small>RADIANT</small><b>'+fmt(score(radiant))+'</b><span>'+ (radiantWon?'WIN':'LOSS') +'</span></div>'+
-        '<div class="stratz-score-center"><strong>'+(radiantWon?'RADIANT VICTORY':'DIRE VICTORY')+'</strong><span>'+duration(match.duration)+'</span></div>'+
-        '<div class="stratz-team-score dire"><small>DIRE</small><b>'+fmt(score(dire))+'</b><span>'+(radiantWon?'LOSS':'WIN')+'</span></div></div>'+
-        '<div class="stratz-match-meta"><span>'+esc(date)+'</span><span>'+esc(match.game_mode_name||("Game mode "+match.game_mode))+'</span><span>PATCH '+esc(match.patch||"—")+'</span><span>LOBBY '+esc(match.lobby_type??"—")+'</span></div>'+
-      '</div>'+
+      '<div class="stratz-match-hero"><div class="eyebrow">MATCH ID · '+esc(match.match_id)+'</div>'+
+      '<div class="stratz-match-score"><div class="stratz-team-score radiant"><small>RADIANT</small><b>'+fmt(score(radiant))+'</b><span>'+(radiantWon?'WIN':'LOSS')+'</span></div>'+
+      '<div class="stratz-score-center"><strong>'+(radiantWon?'RADIANT VICTORY':'DIRE VICTORY')+'</strong><span>'+duration(match.duration)+'</span></div>'+
+      '<div class="stratz-team-score dire"><small>DIRE</small><b>'+fmt(score(dire))+'</b><span>'+(radiantWon?'LOSS':'WIN')+'</span></div></div>'+
+      '<div class="stratz-match-meta"><span>'+esc(date)+'</span><span>'+esc(match.game_mode_name||("Game mode "+match.game_mode))+'</span><span>PATCH '+esc(match.patch||"—")+'</span><span>LOBBY '+esc(match.lobby_type??"—")+'</span></div></div>'+
       '<div class="stratz-team-summary"><div><small>RADIANT NET WORTH</small><b>'+fmt(rs.networth)+'</b></div><div><small>RADIANT TOWER DAMAGE</small><b>'+fmt(rs.towers)+'</b></div><div><small>DIRE NET WORTH</small><b>'+fmt(ds.networth)+'</b></div><div><small>DIRE TOWER DAMAGE</small><b>'+fmt(ds.towers)+'</b></div></div>'+
-      '<section class="panel stratz-team-panel radiant-panel"><div class="stratz-team-heading"><h2><i></i> RADIANT · Силы Света</h2><span>'+(radiantWon?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span></div>'+
-      '<div class="stratz-table-head"><span>ГЕРОЙ / ИГРОК</span><span>K / D / A</span><span>GPM</span><span>XPM</span><span>LH</span><span>DN</span><span>УРОН</span><span>ПРЕДМЕТЫ</span><span></span></div>'+playerRows(radiant,radiantWon)+'</section>'+
-      '<section class="panel stratz-team-panel dire-panel"><div class="stratz-team-heading"><h2><i></i> DIRE · Силы Тьмы</h2><span>'+(!radiantWon?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span></div>'+
-      '<div class="stratz-table-head"><span>ГЕРОЙ / ИГРОК</span><span>K / D / A</span><span>GPM</span><span>XPM</span><span>LH</span><span>DN</span><span>УРОН</span><span>ПРЕДМЕТЫ</span><span></span></div>'+playerRows(dire,!radiantWon)+'</section>'+
-      '<div class="stratz-footnote">Данные матча предоставлены OpenDota. Дополнительные поля отображаются, если они доступны в записи матча.</div>';
+      '<section class="panel stratz-team-panel radiant-panel"><div class="stratz-team-heading"><h2><i></i> RADIANT · Силы Света</h2><span>'+(radiantWon?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span></div><div class="stratz-player-list">'+playerRows(radiant)+'</div></section>'+
+      '<section class="panel stratz-team-panel dire-panel"><div class="stratz-team-heading"><h2><i></i> DIRE · Силы Тьмы</h2><span>'+(!radiantWon?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span></div><div class="stratz-player-list">'+playerRows(dire)+'</div></section>'+
+      '<div class="stratz-footnote">Данные матча предоставлены OpenDota. История покупок и расширенные показатели отображаются, если они сохранены в записи матча.</div>';
     document.getElementById("backToProfile")?.addEventListener("click",()=>{if(typeof navigate==="function")navigate("profile");});
   }
 
