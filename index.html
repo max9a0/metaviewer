@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101113">
+  <meta name="description" content="MetaViewer — Dota 2 meta analytics. See Beyond the Meta.">
+  <title>MetaViewer — Dota 2 Analytics</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="MetaViewer home"><span class="brand-mark">M</span><span>meta<span class="brand-light">viewer</span><small>SEE BEYOND THE META</small></span></a>
+      <div class="side-label" data-i18n="workspace">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="overview"><span class="nav-icon">◫</span><span data-i18n="overview">Обзор</span></button>
+        <button class="nav-item" data-page="heroes"><span class="nav-icon">♟</span><span data-i18n="heroes">Герои</span></button>
+        <button class="nav-item" data-page="items"><span class="nav-icon">◇</span><span data-i18n="items">Предметы</span></button>
+        <button class="nav-item" data-page="builds"><span class="nav-icon">⌘</span><span data-i18n="builds">Сборки</span></button>
+        <button class="nav-item" data-page="radar"><span class="nav-icon">⌁</span><span data-i18n="radar">Meta Radar</span><span class="live-dot"></span></button>
+        <button class="nav-item" data-page="pro"><span class="nav-icon">◎</span><span data-i18n="pro">Про-сцена</span></button>
+        <button class="nav-item" data-page="patch"><span class="nav-icon">↗</span><span data-i18n="patch">Патчи</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="patch-card"><span class="eyebrow" data-i18n="currentPatch">ТЕКУЩИЙ ПАТЧ</span><strong>7.40</strong><span class="patch-status"><i></i><span data-i18n="demoData">Демо-данные</span></span></div>
+        <button class="nav-item settings-link" data-page="settings"><span class="nav-icon">⚙</span><span data-i18n="settings">Настройки</span></button>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">M</span><b>MetaViewer</b></div>
+        <div class="breadcrumb"><span data-i18n="analytics">АНАЛИТИКА</span><span>/</span><b id="pageName">Обзор</b></div>
+        <div class="top-actions"><span class="data-pill"><i></i><span data-i18n="previewMode">PREVIEW MODE</span></span><button class="lang-switch" id="langSwitch">EN</button><button class="avatar" aria-label="Profile">MV</button></div>
+      </header>
+      <section class="page active" id="page-overview">
+        <div class="page-heading"><div><div class="eyebrow red">DOTA 2 / <span data-i18n="metaIntelligence">META INTELLIGENCE</span></div><h1 data-i18n="overviewTitle">Срез текущей меты</h1><p data-i18n="overviewSub">Главные тенденции, сильнейшие герои и изменения за последние дни.</p></div><div class="heading-controls"><select id="rankFilter" aria-label="Rank"><option value="all">Все ранги</option><option>Divine / Immortal</option><option>Ancient</option><option>Legend</option><option>Archon</option></select><select id="positionFilter" aria-label="Position"><option value="all">Все позиции</option><option value="1">Carry</option><option value="2">Mid</option><option value="3">Offlane</option><option value="4">Soft support</option><option value="5">Hard support</option></select></div></div>
+        <div class="notice"><span>ⓘ</span><span data-i18n="demoNotice">Это демонстрационный интерфейс. Цифры ниже — тестовые данные, не актуальная статистика матчей.</span></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span data-i18n="heroesTracked">ГЕРОЕВ В АНАЛИЗЕ</span><span class="stat-icon">♟</span></div><strong>126</strong><div class="stat-foot"><span class="muted" data-i18n="acrossPositions">по 5 позициям</span><span class="trend up">+4.2%</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span data-i18n="metaShifts">СДВИГИ МЕТЫ</span><span class="stat-icon">⌁</span></div><strong>08</strong><div class="stat-foot"><span class="muted" data-i18n="last7days">за последние 7 дней</span><span class="trend up">+2</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span data-i18n="sampleSize">ВЫБОРКА МАТЧЕЙ</span><span class="stat-icon">▤</span></div><strong>2.4M</strong><div class="stat-foot"><span class="muted" data-i18n="rankedMatches">ранговые матчи</span><span class="trend neutral">DEMO</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span data-i18n="patch">ПАТЧ</span><span class="stat-icon">↗</span></div><strong>7.40</strong><div class="stat-foot"><span class="muted" data-i18n="patchSnapshot">срез меты</span><span class="trend neutral">CURRENT</span></div></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel chart-panel"><div class="panel-heading"><div><div class="eyebrow" data-i18n="trendAnalysis">TREND ANALYSIS</div><h2 data-i18n="metaActivity">Активность меты</h2></div><select id="chartRange"><option value="7">7 дней</option><option value="14">14 дней</option><option value="30">30 дней</option></select></div><div class="chart-legend"><span><i class="legend-red"></i><span data-i18n="pickActivity">Пики</span></span><span><i class="legend-gray"></i><span data-i18n="banActivity">Баны</span></span></div><div class="chart-wrap"><div class="y-labels"><span>80%</span><span>60%</span><span>40%</span><span>20%</span><span>0%</span></div><svg id="trendChart" viewBox="0 0 700 220" preserveAspectRatio="none" role="img" aria-label="Meta activity trend chart"><defs><linearGradient id="redFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f0444b" stop-opacity=".28"/><stop offset="1" stop-color="#f0444b" stop-opacity="0"/></linearGradient></defs><g class="grid-lines"><path d="M0 10H700 M0 58H700 M0 106H700 M0 154H700 M0 202H700"/></g><path class="area" d="M0 135 L58 120 L116 128 L174 92 L232 106 L290 75 L348 88 L406 54 L464 70 L522 45 L580 60 L638 32 L700 42 L700 202 L0 202Z"/><path class="line-red" d="M0 135 L58 120 L116 128 L174 92 L232 106 L290 75 L348 88 L406 54 L464 70 L522 45 L580 60 L638 32 L700 42"/><path class="line-gray" d="M0 165 L58 158 L116 170 L174 145 L232 150 L290 132 L348 143 L406 118 L464 130 L522 110 L580 124 L638 100 L700 112"/></svg></div><div class="chart-x"><span>12 дек</span><span>14 дек</span><span>16 дек</span><span>18 дек</span><span>20 дек</span><span>22 дек</span><span>24 дек</span></div></article>
+          <article class="panel radar-summary"><div class="panel-heading"><div><div class="eyebrow" data-i18n="earlySignals">EARLY SIGNALS</div><h2>Meta Radar</h2></div><span class="radar-count">03</span></div><p class="panel-description" data-i18n="radarDescription">Герои, чья эффективность растёт быстрее общей меты.</p><div id="radarPreview" class="signal-list"></div><button class="text-button" data-goto="radar"><span data-i18n="openRadar">Открыть радар</span> <b>↗</b></button></article>
+        </div>
+        <article class="panel table-panel"><div class="panel-heading"><div><div class="eyebrow" data-i18n="performanceIndex">PERFORMANCE INDEX</div><h2 data-i18n="topHeroes">Лидеры меты</h2></div><button class="text-button" data-goto="heroes"><span data-i18n="allHeroes">Все герои</span> <b>↗</b></button></div><div class="table-scroll"><table><thead><tr><th data-i18n="hero">ГЕРОЙ</th><th data-i18n="role">РОЛЬ</th><th>WIN RATE</th><th>PICK RATE</th><th data-i18n="metaChange">ИЗМЕНЕНИЕ</th><th>INDEX</th></tr></thead><tbody id="topHeroes"></tbody></table></div></article>
+        <footer class="footer"><span>METAVIEWER <span class="muted">/</span> <span data-i18n="footerLine">Аналитика без шума.</span></span><span>BUILD 0.1.0 · PREVIEW</span></footer>
+      </section>
+      <section class="page" id="page-heroes"><div class="page-heading"><div><div class="eyebrow red">HERO DATABASE</div><h1 data-i18n="heroes">Герои</h1><p data-i18n="heroesSub">Эффективность героев с разбивкой по ролям и позициям.</p></div><input class="search-input" id="heroSearch" placeholder="Поиск героя..."></div><div class="filter-row"><select id="heroRole"><option value="all">Все роли</option><option>Carry</option><option>Mid</option><option>Offlane</option><option>Support</option></select><select id="heroSort"><option value="index">По Meta Index</option><option value="win">По Win Rate</option><option value="pick">По Pick Rate</option></select><span class="muted small" data-i18n="demoLabel">Тестовая выборка</span></div><div id="heroGrid" class="hero-grid"></div></section>
+      <section class="page" id="page-items"><div class="page-heading"><div><div class="eyebrow red">ITEM INTELLIGENCE</div><h1 data-i18n="items">Предметы</h1><p data-i18n="itemsSub">Популярность, эффективность и контекст покупки.</p></div></div><div id="itemGrid" class="item-grid"></div></section>
+      <section class="page" id="page-builds"><div class="page-heading"><div><div class="eyebrow red">BUILD EXPLORER</div><h1 data-i18n="builds">Сборки</h1><p data-i18n="buildsSub">Стартовые предметы, основные слоты и прокачка навыков.</p></div></div><div class="panel empty-panel"><div class="empty-symbol">⌘</div><h2 data-i18n="buildsSoon">Конструктор сборок</h2><p data-i18n="buildsSoonSub">Раздел подготовлен. Подключение реальных skill builds и item timings — следующий этап.</p></div></section>
+      <section class="page" id="page-radar"><div class="page-heading"><div><div class="eyebrow red">EMERGING META DETECTOR</div><h1>Meta Radar</h1><p data-i18n="radarSub">Ранние сигналы: неочевидные пики, растущие винрейты и новые роли.</p></div><span class="data-pill"><i></i> SIGNALS / DEMO</span></div><div class="notice"><span>ⓘ</span><span data-i18n="radarNotice">В реальной версии сигнал учитывает объём выборки, доверительный интервал, ранг и динамику по патчам.</span></div><div id="radarFull" class="radar-grid"></div></section>
+      <section class="page" id="page-pro"><div class="page-heading"><div><div class="eyebrow red">PROFESSIONAL SCENE</div><h1 data-i18n="pro">Про-сцена</h1><p data-i18n="proSub">Драфты, приоритеты команд и тенденции профессиональных матчей.</p></div></div><div class="stats-grid compact"><article class="stat-card"><div class="stat-top">PRO PICKS</div><strong>—</strong><div class="stat-foot muted" data-i18n="awaitingSource">Ожидает подключения источника</div></article><article class="stat-card"><div class="stat-top">TOURNAMENTS</div><strong>—</strong><div class="stat-foot muted" data-i18n="liveDataLater">Live-данные появятся позже</div></article></div><div class="panel empty-panel"><div class="empty-symbol">◎</div><h2 data-i18n="proSoon">Pro Scene будет подключена отдельно</h2><p data-i18n="proSoonSub">Профессиональная статистика будет отделена от паблик-меты, чтобы не смешивать разные игровые среды.</p></div></section>
+      <section class="page" id="page-patch"><div class="page-heading"><div><div class="eyebrow red">PATCH LAB</div><h1 data-i18n="patch">Патчи</h1><p data-i18n="patchSub">Как обновления меняют пики, сборки и силу героев.</p></div></div><div class="patch-timeline"><div class="patch-entry current"><span class="patch-marker"></span><div class="panel"><div class="row-between"><b>7.40</b><span class="trend neutral">CURRENT · DEMO</span></div><p data-i18n="patchCurrentDesc">Текущий аналитический срез. Исторические изменения будут рассчитаны после накопления данных.</p></div></div><div class="patch-entry"><span class="patch-marker"></span><div class="panel"><b>История патчей</b><p data-i18n="patchHistoryDesc">Сравнение периодов, изменения win rate и появление новых стратегий.</p></div></div></div></section>
+      <section class="page" id="page-settings"><div class="page-heading"><div><div class="eyebrow red">PREFERENCES</div><h1 data-i18n="settings">Настройки</h1><p data-i18n="settingsSub">Настрой MetaViewer под свой стиль анализа.</p></div></div><div class="panel settings-panel"><div class="setting-row"><div><b data-i18n="interfaceLanguage">Язык интерфейса</b><p data-i18n="languageDesc">Русский или English</p></div><button class="outline-button" id="settingsLang">RU / EN</button></div><div class="setting-row"><div><b data-i18n="defaultRank">Ранг по умолчанию</b><p data-i18n="rankDesc">Фильтр статистики по уровню игры</p></div><select><option>Все ранги</option><option>Divine / Immortal</option><option>Ancient</option><option>Legend</option></select></div><div class="setting-row"><div><b data-i18n="dataSources">Источники данных</b><p data-i18n="sourcesDesc">STRATZ + OpenDota — планируемое подключение</p></div><span class="trend neutral">NOT CONNECTED</span></div></div></section>
+    </main>
+    <nav class="mobile-nav"><button class="active" data-page="overview">◫<span data-i18n="overview">Обзор</span></button><button data-page="heroes">♟<span data-i18n="heroes">Герои</span></button><button data-page="items">◇<span data-i18n="items">Предметы</span></button><button data-page="radar">⌁<span>Radar</span></button><button data-page="settings">⚙<span data-i18n="settings">Ещё</span></button></nav>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
