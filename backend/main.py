@@ -173,7 +173,7 @@ async def steam_callback(request: Request):
         raise HTTPException(status_code=502, detail="Could not verify Steam login") from exc
 
     claimed = request.query_params.get("openid.claimed_id", "")
-    match = re.fullmatch(r"https?://steamcommunity\\.com/openid/id/(\\d+)", claimed)
+    match = re.fullmatch(r"https?://steamcommunity\.com/openid/id/(\d+)", claimed)
     if not verified or not match:
         raise HTTPException(status_code=401, detail="Steam could not verify this login")
     steam_id = int(match.group(1))
