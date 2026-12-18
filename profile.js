@@ -178,9 +178,18 @@
   }
 
   async function openPlayer(accountId) {
-    if (!/^\\d+$/.test(String(accountId)) || Number(accountId)<=0) return;
+    if (!/^\d+$/.test(String(accountId)) || Number(accountId)<=0) return;
     if (typeof navigate === "function") navigate("player");
     if (!playerRoot) return;
+    if (!Object.keys(heroById).length) {
+      try {
+        const heroResponse = await apiFetch("/api/heroes");
+        if (heroResponse.ok) {
+          const heroData = await heroResponse.json();
+          heroById = Object.fromEntries((heroData.heroes || []).map(h => [h.id,h]));
+        }
+      } catch (_) {}
+    }
     playerRoot.innerHTML = '<div class="panel empty-state">Загружаем профиль игрока…</div>';
     try {
       const response = await apiFetch("/api/players/" + encodeURIComponent(accountId));
@@ -252,6 +261,17 @@
   }
 
   document.getElementById("backToProfile")?.addEventListener("click",()=>{if(typeof navigate==="function")navigate("profile");});
+  document.getElementById("backToProfileFromPlayer")?.addEventListener("click",()=>{if(typeof navigate==="function")navigate("profile");});
+  document.getElementById("playerIdSearch")?.addEventListener("submit",event=>{
+    event.preventDefault();
+    const id=document.getElementById("playerIdInput")?.value.trim();
+    if(id) openPlayer(id);
+  });
+  document.getElementById("matchIdSearch")?.addEventListener("submit",event=>{
+    event.preventDefault();
+    const id=document.getElementById("matchIdInput")?.value.trim();
+    if(id) openMatch(id);
+  });
   document.getElementById("profileButton")?.addEventListener("click", () => {
     if (typeof navigate === "function") navigate("profile");
     loadProfile();
