@@ -280,16 +280,7 @@
       searchToggle?.setAttribute("aria-expanded","false");
     }
   });
-  document.getElementById("playerIdSearch")?.addEventListener("submit",event=>{
-    event.preventDefault();
-    const id=document.getElementById("playerIdInput")?.value.trim();
-    if(id) openPlayer(id);
-  });
-  document.getElementById("matchIdSearch")?.addEventListener("submit",event=>{
-    event.preventDefault();
-    const id=document.getElementById("matchIdInput")?.value.trim();
-    if(id) openMatch(id);
-  });
+  bindIdSearch();
   document.getElementById("profileButton")?.addEventListener("click", () => {
     if (typeof navigate === "function") navigate("profile");
     loadProfile();
