@@ -1,6 +1,21 @@
 (() => {
   const API = "https://metaviewer-api.onrender.com";
   const root = document.getElementById("profileRoot");
+
+  // Telegram/mobile webviews may block cross-site cookies; use a bearer session.
+  const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const returnedSession = hashParams.get("steam_session");
+  if (returnedSession) {
+    localStorage.setItem("mv_session_token", returnedSession);
+    history.replaceState({}, "", location.pathname + location.search);
+  }
+  let sessionToken = localStorage.getItem("mv_session_token") || "";
+  function apiFetch(path, options = {}) {
+    const headers = new Headers(options.headers || {});
+    if (sessionToken) headers.set("Authorization", "Bearer " + sessionToken);
+    if (!headers.has("Accept")) headers.set("Accept", "application/json");
+    return fetch(API + path, {...options, headers, credentials:"omit"});
+  }
   if (!root) return;
 
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -49,7 +64,9 @@
       <div class="panel matches-panel"><div class="panel-heading"><div><div class="eyebrow">RECENT MATCHES</div><h2>Последние матчи</h2></div><span class="trend neutral">OPENDOTA</span></div><div class="match-list">${matchRows}</div></div>
       <p class="profile-source-note">Источник: OpenDota. Нажми на матч, чтобы открыть отдельную страницу аналитики. Данные могут отсутствовать, если профиль или история матчей скрыты.</p>`;
     document.getElementById("steamLogout")?.addEventListener("click", async () => {
-      await fetch(API + "/auth/logout", {method:"POST", credentials:"include"});
+      await apiFetch("/auth/logout", {method:"POST"});
+      localStorage.removeItem("mv_session_token");
+      sessionToken = "";
       loadProfile();
     });
     root.querySelectorAll("[data-match-id]").forEach(button => button.addEventListener("click", () => openMatch(button.dataset.matchId)));
@@ -61,7 +78,7 @@
     if (typeof navigate === "function") navigate("match");
     panel.innerHTML = '<div class="panel empty-state">Загружаем подробную статистику матча…</div>';
     try {
-      const response = await fetch(API + "/api/matches/" + encodeURIComponent(matchId), {headers:{Accept:"application/json"}});
+      const response = await apiFetch("/api/matches/" + encodeURIComponent(matchId));
       if (!response.ok) throw new Error("Match API HTTP " + response.status);
       const payload = await response.json();
       renderMatch(payload.match || payload);
@@ -139,7 +156,7 @@
   async function loadProfile() {
     root.innerHTML = '<div class="panel empty-panel"><div class="empty-symbol">◎</div><h2>Загружаем профиль</h2><p>Проверяем Steam-сессию и получаем статистику.</p></div>';
     try {
-      const meResponse = await fetch(API + "/api/me", {credentials:"include",headers:{Accept:"application/json"}});
+      const meResponse = await apiFetch("/api/me");
       if (meResponse.status === 401) {
         root.innerHTML = '<div class="panel empty-panel"><div class="empty-symbol">◎</div><h2>Подключи Steam</h2><p>Войди через официальный Steam OpenID. MetaViewer не получает твой пароль или код Steam Guard.</p><button class="steam-login-button" id="steamLogin">Войти через Steam</button></div>';
         document.getElementById("steamLogin")?.addEventListener("click", () => { window.location.href = API + "/auth/steam/start"; });
@@ -148,9 +165,9 @@
       if (!meResponse.ok) throw new Error("Profile API HTTP " + meResponse.status);
       const player = await meResponse.json();
       const [matchesResponse, heroesResponse, itemsResponse] = await Promise.all([
-        fetch(API + "/api/me/matches?limit=20", {credentials:"include",headers:{Accept:"application/json"}}),
-        fetch(API + "/api/heroes", {headers:{Accept:"application/json"}}),
-        fetch(API + "/api/items", {headers:{Accept:"application/json"}})
+        apiFetch("/api/me/matches?limit=20"),
+        apiFetch("/api/heroes"),
+        apiFetch("/api/items")
       ]);
       const matchData = matchesResponse.ok ? await matchesResponse.json() : {matches:[]};
       const heroesData = heroesResponse.ok ? await heroesResponse.json() : {heroes:[]};
@@ -171,8 +188,7 @@
     loadProfile();
   });
   document.querySelectorAll('[data-page="profile"]').forEach(button => button.addEventListener("click", loadProfile));
-  if (new URLSearchParams(location.search).get("steam_login") === "success") {
-    history.replaceState({}, "", location.pathname);
+  if (returnedSession) {
     if (typeof navigate === "function") navigate("profile");
     loadProfile();
   }
