@@ -1,16 +1,6 @@
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-let heroes = [
- {name:"Lina",role:"Mid",wr:54.8,pick:18.2,change:3.4,index:91,tag:"LI"},
- {name:"Puck",role:"Mid",wr:53.1,pick:14.6,change:2.1,index:88,tag:"PU"},
- {name:"Beastmaster",role:"Offlane",wr:53.7,pick:11.4,change:2.8,index:87,tag:"BM"},
- {name:"Terrorblade",role:"Carry",wr:52.9,pick:16.1,change:1.7,index:85,tag:"TB"},
- {name:"Hoodwink",role:"Support",wr:52.6,pick:21.3,change:1.2,index:83,tag:"HW"},
- {name:"Mars",role:"Offlane",wr:51.8,pick:13.8,change:-.4,index:79,tag:"MA"},
- {name:"Phoenix",role:"Support",wr:51.5,pick:9.2,change:.8,index:77,tag:"PH"},
- {name:"Juggernaut",role:"Carry",wr:50.9,pick:19.1,change:-1.1,index:74,tag:"JU"},
- {name:"Invoker",role:"Mid",wr:50.7,pick:15.7,change:.3,index:73,tag:"IN"}
-];
+let heroes = [];
 const radar = [];
 const items = [];
 const translations = {
@@ -116,6 +106,6 @@ $("#langSwitch").addEventListener("click",toggleLang);$("#settingsLang").addEven
 ["heroSearch","heroRole","heroSort"].forEach(id=>$("#"+id).addEventListener(id==="heroSearch"?"input":"change",renderHeroes));
 $("#rankFilter").addEventListener("change",()=>{selectedRank=$("#rankFilter").value; if(dataLoaded) applyRank(); });
 
-$("#chartRange").addEventListener("change",e=>{const days=Number(e.target.value);const line=$(".line-red");const area=$(".area");if(days===7){line.setAttribute("opacity","1");area.setAttribute("opacity","1")}else if(days===14){line.setAttribute("opacity",".8");area.setAttribute("opacity",".8")}else{line.setAttribute("opacity",".6");area.setAttribute("opacity",".6")}});
+
 applyLanguage();renderSignals("#radarPreview");renderItems();renderRadar();loadRealData();
 try{const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();if(tg.setHeaderColor)tg.setHeaderColor("#101113");if(tg.setBackgroundColor)tg.setBackgroundColor("#101113")}}catch(e){console.info("Telegram WebApp bridge unavailable",e)}
