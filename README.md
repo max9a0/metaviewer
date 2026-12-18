@@ -5,7 +5,7 @@ A dark, responsive Dota 2 analytics Telegram Mini App concept.
 
 ## Current status
 
-This repository contains the first frontend MVP:
+This repository contains the frontend MVP with an initial live data integration:
 - Responsive desktop and mobile layout
 - Telegram Mini App SDK initialization
 - Russian / English interface switch
@@ -15,7 +15,7 @@ This repository contains the first frontend MVP:
 - Meta Radar signal cards
 - Pro Scene, Patch Lab, Builds and Settings sections
 
-> **Important:** all numbers and hero trends currently displayed are demonstration data. They are not live Dota 2 statistics.
+> **Data status:** Hero win rate and pick rate are loaded from the OpenDota `heroStats` endpoint. Other areas that require historical snapshots (Meta Radar, trends, item builds and pro analysis) remain explicitly unavailable until the backend ingestion pipeline is deployed. The browser caches the hero response for 10 minutes.
 
 ## Run locally
 
@@ -32,8 +32,8 @@ The frontend can be opened as a Telegram Mini App after configuring its URL in t
 
 ## Planned data architecture
 
-- **STRATZ** — primary detailed match and draft data source (subject to API access and terms).
-- **OpenDota** — secondary source and cross-check.
+- **STRATZ** — planned primary detailed match and draft data source (GraphQL; requires an API token).
+- **OpenDota** — current initial source for live hero aggregates and future cross-checks.
 - Backend API — Python / FastAPI or aiogram service.
 - PostgreSQL — historical match aggregates and snapshots.
 - Scheduled ingestion — centralized collection, aggregation and trend detection.
@@ -46,9 +46,11 @@ Telegram `initData` must be validated server-side before trusting user identity 
 
 ## Roadmap
 
-1. Connect data ingestion and historical snapshots.
-2. Replace demo hero/item metrics with sourced aggregates.
-3. Add rank- and position-specific breakdowns.
-4. Implement matchups, item timings, skill builds and patch comparisons.
-5. Add pro-scene drafts and player/team views.
-6. Add user preferences and meaningful change notifications.
+1. Move OpenDota requests behind a cached backend endpoint.
+2. Obtain a STRATZ API token and validate the required GraphQL queries.
+3. Connect data ingestion and historical snapshots.
+4. Replace remaining unavailable item/pro/build metrics with sourced aggregates.
+5. Add rank- and position-specific breakdowns.
+6. Implement matchups, item timings, skill builds and patch comparisons.
+7. Add pro-scene drafts and player/team views.
+8. Add user preferences and meaningful change notifications.
