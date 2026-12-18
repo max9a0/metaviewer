@@ -67,9 +67,9 @@ function applyRank(){
   renderTop();renderHeroes();
   $("#rankFilter").value=selectedRank;
   $("#heroCount").textContent=String(heroes.length);
-  $("#dataStatus").textContent="OPENDOTA · LIVE";
+  $("#dataStatus").textContent="API · LIVE";
   $("#dataStatus").classList.add("connected");
-  $("#dataNotice").textContent=lang==="ru"?"Реальные агрегированные показатели OpenDota. Win rate и доля пиков рассчитаны по выбранному диапазону рейтинга; герои с выборкой менее 1 000 матчей скрыты.":"Live OpenDota aggregates. Win rate and pick share are calculated for the selected rank bracket; heroes with fewer than 1,000 matches are hidden.";
+  $("#dataNotice").textContent=lang==="ru"?"Реальные агрегированные показатели OpenDota через сервер MetaViewer. Win rate и доля пиков рассчитаны по выбранному диапазону рейтинга; герои с выборкой менее 1 000 матчей скрыты.":"Live OpenDota aggregates via the MetaViewer backend. Win rate and pick share are calculated for the selected rank bracket; heroes with fewer than 1,000 matches are hidden.";
 }
 async function loadRealData(){
   const cacheKey="mv_opendota_hero_stats_v1";
@@ -80,10 +80,11 @@ async function loadRealData(){
   }catch(e){}
   try{
     if(!payload){
-      const response=await fetch("https://api.opendota.com/api/heroStats",{headers:{Accept:"application/json"}});
-      if(!response.ok) throw new Error("OpenDota HTTP "+response.status);
-      payload=await response.json();
-      if(!Array.isArray(payload)||!payload.length) throw new Error("Empty OpenDota response");
+      const response=await fetch("https://metaviewer-api.onrender.com/api/heroes",{headers:{Accept:"application/json"}});
+      if(!response.ok) throw new Error("MetaViewer API HTTP "+response.status);
+      const result=await response.json();
+      payload=result.heroes;
+      if(!Array.isArray(payload)||!payload.length) throw new Error("Empty backend hero response");
       try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),data:payload}));}catch(e){}
     }
     window.__mvRawHeroes=payload;
