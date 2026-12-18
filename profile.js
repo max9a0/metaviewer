@@ -217,17 +217,21 @@
   }
 
   function bindIdSearch() {
-    const playerForm=document.getElementById("playerIdSearch");
-    const matchForm=document.getElementById("matchIdSearch");
-    playerForm?.addEventListener("submit",event=>{
+    const form=document.getElementById("globalIdSearch");
+    form?.addEventListener("submit",event=>{
       event.preventDefault();
-      const id=document.getElementById("playerIdInput")?.value.trim();
-      if(id) openPlayer(id);
-    });
-    matchForm?.addEventListener("submit",event=>{
-      event.preventDefault();
-      const id=document.getElementById("matchIdInput")?.value.trim();
-      if(id) openMatch(id);
+      const playerId=document.getElementById("playerIdInput")?.value.trim();
+      const matchId=document.getElementById("matchIdInput")?.value.trim();
+      if(Boolean(playerId)===Boolean(matchId)){
+        alert(playerId ? "Укажи только один ID: игрока или матча." : "Введи ID игрока или матча.");
+        return;
+      }
+      const popover=document.getElementById("globalSearchPopover");
+      const toggle=document.getElementById("globalSearchToggle");
+      if(popover) popover.hidden=true;
+      toggle?.setAttribute("aria-expanded","false");
+      if(playerId) openPlayer(playerId);
+      else openMatch(matchId);
     });
   }
 
