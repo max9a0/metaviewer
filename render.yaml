@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: metaviewer-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: STRATZ_API_TOKEN
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://max9a0.github.io,https://web.telegram.org,https://t.me
