@@ -254,6 +254,33 @@ async def me(request: Request):
     }
 
 
+@app.get("/api/players/{account_id}")
+async def public_player(account_id: int):
+    if account_id <= 0 or account_id > 2_000_000_000:
+        raise HTTPException(status_code=400, detail="Invalid Dota account ID")
+    cache_key = f"opendota_player_{account_id}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=8.0)) as client:
+            profile_response = await client.get(f"https://api.opendota.com/api/players/{account_id}")
+            if profile_response.status_code == 404:
+                raise HTTPException(status_code=404, detail="Player not found")
+            profile_response.raise_for_status()
+            profile = profile_response.json() or {}
+            matches_response = await client.get(f"https://api.opendota.com/api/players/{account_id}/recentMatches")
+            matches_response.raise_for_status()
+            matches = matches_response.json() or []
+    except HTTPException:
+        raise
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="OpenDota player lookup is temporarily unavailable") from exc
+    payload = {"source": "OpenDota", "player": profile, "matches": matches[:20] if isinstance(matches, list) else []}
+    cache_set(cache_key, payload, ttl=300)
+    return payload
+
+
 @app.get("/api/items")
 async def items():
     cached = cache_get("opendota_items")
