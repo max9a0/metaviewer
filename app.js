@@ -69,7 +69,7 @@ function applyRank(){
   $("#heroCount").textContent=String(heroes.length);
   $("#dataStatus").textContent="OPENDOTA · LIVE";
   $("#dataStatus").classList.add("connected");
-  $("#dataNotice").textContent="Реальные агрегированные показатели OpenDota. Win rate и pick rate рассчитаны по выбранному диапазону рейтинга; герои с выборкой менее 1 000 матчей скрыты.";
+  $("#dataNotice").textContent=lang==="ru"?"Реальные агрегированные показатели OpenDota. Win rate и доля пиков рассчитаны по выбранному диапазону рейтинга; герои с выборкой менее 1 000 матчей скрыты.":"Live OpenDota aggregates. Win rate and pick share are calculated for the selected rank bracket; heroes with fewer than 1,000 matches are hidden.";
 }
 async function loadRealData(){
   const cacheKey="mv_opendota_hero_stats_v1";
