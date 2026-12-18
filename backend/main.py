@@ -269,9 +269,14 @@ async def public_player(account_id: int):
                 raise HTTPException(status_code=404, detail="Player not found")
             profile_response.raise_for_status()
             profile = profile_response.json() or {}
-            matches_response = await client.get(f"https://api.opendota.com/api/players/{account_id}/recentMatches")
-            matches_response.raise_for_status()
-            matches = matches_response.json() or []
+            matches = []
+            try:
+                matches_response = await client.get(f"https://api.opendota.com/api/players/{account_id}/recentMatches")
+                if matches_response.is_success:
+                    matches = matches_response.json() or []
+            except (httpx.HTTPError, ValueError):
+                # A private match history should not prevent opening the public profile.
+                matches = []
     except HTTPException:
         raise
     except (httpx.HTTPError, ValueError) as exc:
