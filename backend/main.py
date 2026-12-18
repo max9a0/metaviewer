@@ -239,6 +239,44 @@ async def me(request: Request):
         "source": "OpenDota",
     }
 
+
+@app.get("/api/items")
+async def items():
+    cached = cache_get("opendota_items")
+    if cached is not None:
+        return {"source": "OpenDota", "cached": True, "items": cached}
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.get("https://api.opendota.com/api/constants/items")
+            response.raise_for_status()
+            payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="OpenDota item data is temporarily unavailable") from exc
+    cache_set("opendota_items", payload, ttl=3600)
+    return {"source": "OpenDota", "cached": False, "items": payload}
+
+@app.get("/api/matches/{match_id}")
+async def match_details(match_id: int):
+    if match_id <= 0:
+        raise HTTPException(status_code=400, detail="Invalid match ID")
+    cache_key = f"opendota_match_{match_id}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return {"source": "OpenDota", "cached": True, "match": cached}
+    try:
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            response = await client.get(f"https://api.opendota.com/api/matches/{match_id}")
+            if response.status_code == 404:
+                raise HTTPException(status_code=404, detail="Match not found or unavailable")
+            response.raise_for_status()
+            payload = response.json()
+    except HTTPException:
+        raise
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="OpenDota match details are temporarily unavailable") from exc
+    cache_set(cache_key, payload, ttl=900)
+    return {"source": "OpenDota", "cached": False, "match": payload}
+
 @app.get("/api/me/matches")
 async def my_matches(request: Request, limit: int = 20):
     player = get_current_player(request)
