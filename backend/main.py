@@ -417,7 +417,13 @@ async def stratz_check():
         raise HTTPException(status_code=503, detail="STRATZ_API_TOKEN is not configured on the server")
     if token.lower().startswith("bearer "):
         token = token[7:].strip()
-    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json", "GraphQL-Require-Preflight": "true"}
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "MetaViewer/1.0 (+https://github.com/max9a0/metaviewer)",
+        "GraphQL-Require-Preflight": "true",
+    }
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(20.0)) as client:
             response = await client.post("https://api.stratz.com/graphql", json={"query": "query MetaViewerConnectionCheck { __typename }"}, headers=headers)
