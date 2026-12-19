@@ -1,4 +1,5 @@
 import os
+import asyncio
 import re
 import time
 import secrets
@@ -45,6 +46,135 @@ def cache_get(key: str):
 
 def cache_set(key: str, value: Any, ttl: int = 600):
     _cache[key] = (time.monotonic() + ttl, value)
+
+
+async def stratz_graphql(query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
+    token = os.getenv("STRATZ_API_TOKEN", "").strip()
+    if not token:
+        raise HTTPException(status_code=503, detail="STRATZ_API_TOKEN is not configured")
+    if token.lower().startswith("bearer "):
+        token = token[7:].strip()
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": STRATZ_USER_AGENT,
+        "GraphQL-Require-Preflight": "true",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(25.0, connect=10.0)) as client:
+            response = await client.post("https://api.stratz.com/graphql", json={"query": query, "variables": variables or {}}, headers=headers)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Could not reach STRATZ API") from exc
+    if response.status_code in (401, 403):
+        raise HTTPException(status_code=502, detail={"message":"STRATZ rejected the request", "upstream_status":response.status_code, "cf_ray":response.headers.get("cf-ray")})
+    if response.status_code == 429:
+        raise HTTPException(status_code=503, detail="STRATZ rate limit reached. Try again later.")
+    if not response.is_success:
+        raise HTTPException(status_code=502, detail=f"STRATZ returned HTTP {response.status_code}")
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail="STRATZ returned invalid JSON") from exc
+    if payload.get("errors"):
+        first = payload["errors"][0] if payload["errors"] else {}
+        message = first.get("message", "GraphQL query failed") if isinstance(first, dict) else "GraphQL query failed"
+        raise HTTPException(status_code=502, detail={"message":"STRATZ GraphQL query failed", "graphql_error":message[:700]})
+    return payload.get("data") or {}
+
+
+STRATZ_PLAYER_QUERY = """
+query MetaViewerPlayer($id: Long!) {
+  player(steamAccountId: $id) {
+    steamAccountId
+    matchCount
+    winCount
+    firstMatchDate
+    lastMatchDate
+    steamAccount {
+      id
+      name
+      seasonRank
+      seasonLeaderboardRank
+      profileUri
+    }
+  }
+}
+"""
+
+STRATZ_PLAYER_MATCHES_QUERY = """
+query MetaViewerPlayerMatches($id: Long!, $take: Int!) {
+  player(steamAccountId: $id) {
+    steamAccountId
+    matches(request: { take: $take, skip: 0 }) {
+      id
+      didRadiantWin
+      durationSeconds
+      startDateTime
+      gameVersionId
+      gameMode
+      lobbyType
+      averageRank
+      players {
+        matchId
+        steamAccountId
+        playerSlot
+        isRadiant
+        isVictory
+        heroId
+        position
+        lane
+        role
+        kills
+        deaths
+        assists
+        networth
+        gold
+        goldSpent
+      }
+    }
+  }
+}
+"""
+
+
+def stratz_match_to_opendota(match: dict[str, Any], account_id: int | None = None) -> dict[str, Any]:
+    players = match.get("players") or []
+    if account_id is not None:
+        players = [p for p in players if str(p.get("steamAccountId", "")) == str(account_id)]
+    player = players[0] if players else {}
+    start = match.get("startDateTime")
+    try:
+        start_time = int(start) if start is not None else None
+        if start_time and start_time > 10**12:
+            start_time //= 1000
+    except (TypeError, ValueError):
+        start_time = None
+    slot = player.get("playerSlot")
+    return {
+        "match_id": int(match.get("id") or 0),
+        "radiant_win": bool(match.get("didRadiantWin")),
+        "duration": match.get("durationSeconds") or 0,
+        "start_time": start_time,
+        "game_mode": match.get("gameMode"),
+        "lobby_type": match.get("lobbyType"),
+        "average_rank": match.get("averageRank"),
+        "players": [{
+            "account_id": int(player.get("steamAccountId") or account_id or 0),
+            "player_slot": slot if slot is not None else (0 if player.get("isRadiant") else 128),
+            "hero_id": player.get("heroId"),
+            "kills": player.get("kills"),
+            "deaths": player.get("deaths"),
+            "assists": player.get("assists"),
+            "net_worth": player.get("networth"),
+            "gold": player.get("gold"),
+            "gold_spent": player.get("goldSpent"),
+            "position": player.get("position"),
+            "lane": player.get("lane"),
+            "role": player.get("role"),
+        }] if player else [],
+        "stratz_parsed": True,
+    }
 
 class Base(DeclarativeBase):
     pass
@@ -233,59 +363,60 @@ async def steam_callback(request: Request):
 @app.get("/api/me")
 async def me(request: Request):
     player = get_current_player(request)
-    profile = {}
-    try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            r = await client.get(f"https://api.opendota.com/api/players/{player.account_id}")
-            if r.is_success:
-                profile = r.json() or {}
-    except (httpx.HTTPError, ValueError):
-        pass
-    pd = profile.get("profile") or {}
+    cache_key = f"stratz_player_{player.account_id}"
+    raw = cache_get(cache_key)
+    if raw is None:
+        data = await stratz_graphql(STRATZ_PLAYER_QUERY, {"id": str(player.account_id)})
+        raw = data.get("player")
+        if not raw:
+            raise HTTPException(status_code=404, detail="Player not found or STRATZ profile is unavailable")
+        cache_set(cache_key, raw, ttl=300)
+    account = raw.get("steamAccount") or {}
     return {
         "steam_id": str(player.steam_id),
         "account_id": player.account_id,
-        "personaname": pd.get("personaname") or player.persona_name or "Steam player",
-        "avatar": pd.get("avatarfull") or player.avatar_url,
-        "profile_url": pd.get("profileurl") or player.profile_url,
-        "mmr_estimate": profile.get("mmr_estimate"),
-        "rank_tier": profile.get("rank_tier"),
-        "leaderboard_rank": profile.get("leaderboard_rank"),
-        "source": "OpenDota",
+        "personaname": account.get("name") or player.persona_name or "Steam player",
+        "avatar": player.avatar_url,
+        "profile_url": account.get("profileUri") or player.profile_url,
+        "mmr_estimate": None,
+        "rank_tier": account.get("seasonRank"),
+        "leaderboard_rank": account.get("seasonLeaderboardRank"),
+        "match_count": raw.get("matchCount"),
+        "win_count": raw.get("winCount"),
+        "source": "STRATZ",
     }
-
 
 @app.get("/api/players/{account_id}")
 async def public_player(account_id: int):
     if account_id <= 0 or account_id > 2_000_000_000:
         raise HTTPException(status_code=400, detail="Invalid Dota account ID")
-    cache_key = f"opendota_player_{account_id}"
+    cache_key = f"stratz_public_player_{account_id}"
     cached = cache_get(cache_key)
     if cached is not None:
         return cached
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=8.0)) as client:
-            profile_response = await client.get(f"https://api.opendota.com/api/players/{account_id}")
-            if profile_response.status_code == 404:
-                raise HTTPException(status_code=404, detail="Player not found")
-            profile_response.raise_for_status()
-            profile = profile_response.json() or {}
-            matches = []
-            try:
-                matches_response = await client.get(f"https://api.opendota.com/api/players/{account_id}/recentMatches")
-                if matches_response.is_success:
-                    matches = matches_response.json() or []
-            except (httpx.HTTPError, ValueError):
-                # A private match history should not prevent opening the public profile.
-                matches = []
-    except HTTPException:
-        raise
-    except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="OpenDota player lookup is temporarily unavailable") from exc
-    payload = {"source": "OpenDota", "player": profile, "matches": matches[:20] if isinstance(matches, list) else []}
+    profile_data, matches_data = await asyncio.gather(
+        stratz_graphql(STRATZ_PLAYER_QUERY, {"id": str(account_id)}),
+        stratz_graphql(STRATZ_PLAYER_MATCHES_QUERY, {"id": str(account_id), "take": 20}),
+    )
+    raw = profile_data.get("player")
+    if not raw:
+        raise HTTPException(status_code=404, detail="Player not found or STRATZ profile is unavailable")
+    account = raw.get("steamAccount") or {}
+    native_matches = ((matches_data.get("player") or {}).get("matches") or [])
+    matches = [stratz_match_to_opendota(m, account_id) for m in native_matches]
+    payload = {
+        "source": "STRATZ",
+        "player": {
+            "profile": {"personaname": account.get("name") or f"Игрок #{account_id}", "profileurl": account.get("profileUri")},
+            "rank_tier": account.get("seasonRank"),
+            "mmr_estimate": None,
+            "match_count": raw.get("matchCount"),
+            "win_count": raw.get("winCount"),
+        },
+        "matches": matches,
+    }
     cache_set(cache_key, payload, ttl=300)
     return payload
-
 
 @app.get("/api/items")
 async def items():
@@ -398,25 +529,16 @@ async def auto_request_recent_parses(matches: list[dict[str, Any]]) -> dict[str,
 async def my_matches(request: Request, limit: int = 20):
     player = get_current_player(request)
     limit = max(1, min(limit, 50))
-    try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            r = await client.get(f"https://api.opendota.com/api/players/{player.account_id}/recentMatches")
-            r.raise_for_status()
-            matches = r.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="OpenDota match history is temporarily unavailable") from exc
-    match_list = matches[:limit] if isinstance(matches, list) else []
-    parse_automation = {"checked": 0, "requested": 0}
-    try:
-        parse_automation = await auto_request_recent_parses(match_list)
-    except Exception:
-        # Match history must remain available even if the optional parse queue is down.
-        pass
-    return {
-        "source": "OpenDota",
-        "matches": match_list,
-        "parse_automation": parse_automation,
-    }
+    cache_key = f"stratz_matches_{player.account_id}_{limit}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return cached
+    data = await stratz_graphql(STRATZ_PLAYER_MATCHES_QUERY, {"id": str(player.account_id), "take": limit})
+    native_matches = ((data.get("player") or {}).get("matches") or [])
+    matches = [stratz_match_to_opendota(m, player.account_id) for m in native_matches]
+    payload = {"source":"STRATZ", "matches":matches, "parse_automation":{"checked":0,"requested":0}}
+    cache_set(cache_key, payload, ttl=120)
+    return payload
 
 @app.post("/auth/logout")
 async def logout(request: Request, response: Response):
