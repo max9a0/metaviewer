@@ -159,6 +159,11 @@ def stratz_match_to_opendota(match: dict[str, Any], account_id: int | None = Non
         "game_mode": match.get("gameMode"),
         "lobby_type": match.get("lobbyType"),
         "average_rank": match.get("averageRank"),
+        "kills": player.get("kills"),
+        "deaths": player.get("deaths"),
+        "assists": player.get("assists"),
+        "gold_per_min": player.get("goldPerMinute"),
+        "xp_per_min": player.get("experiencePerMinute"),
         "players": [{
             "account_id": int(player.get("steamAccountId") or account_id or 0),
             "player_slot": slot if slot is not None else (0 if player.get("isRadiant") else 128),
