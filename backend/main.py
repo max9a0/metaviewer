@@ -372,7 +372,7 @@ async def me(request: Request):
     cache_key = f"stratz_player_{player.account_id}"
     raw = cache_get(cache_key)
     if raw is None:
-        data = await stratz_graphql(STRATZ_PLAYER_QUERY, {"id": str(player.account_id)})
+        data = await stratz_graphql(STRATZ_PLAYER_QUERY, {"id": player.account_id})
         raw = data.get("player")
         if not raw:
             raise HTTPException(status_code=404, detail="Player not found or STRATZ profile is unavailable")
@@ -401,8 +401,8 @@ async def public_player(account_id: int):
     if cached is not None:
         return cached
     profile_data, matches_data = await asyncio.gather(
-        stratz_graphql(STRATZ_PLAYER_QUERY, {"id": str(account_id)}),
-        stratz_graphql(STRATZ_PLAYER_MATCHES_QUERY, {"id": str(account_id), "take": 20}),
+        stratz_graphql(STRATZ_PLAYER_QUERY, {"id": account_id}),
+        stratz_graphql(STRATZ_PLAYER_MATCHES_QUERY, {"id": account_id, "take": 20}),
     )
     raw = profile_data.get("player")
     if not raw:
@@ -539,7 +539,7 @@ async def my_matches(request: Request, limit: int = 20):
     cached = cache_get(cache_key)
     if cached is not None:
         return cached
-    data = await stratz_graphql(STRATZ_PLAYER_MATCHES_QUERY, {"id": str(player.account_id), "take": limit})
+    data = await stratz_graphql(STRATZ_PLAYER_MATCHES_QUERY, {"id": player.account_id, "take": limit})
     native_matches = ((data.get("player") or {}).get("matches") or [])
     matches = [stratz_match_to_opendota(m, player.account_id) for m in native_matches]
     payload = {"source":"STRATZ", "matches":matches, "parse_automation":{"checked":0,"requested":0}}
