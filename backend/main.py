@@ -121,6 +121,7 @@ query MetaViewerPlayerMatches($id: Long!, $take: Int!) {
         isRadiant
         isVictory
         heroId
+        hero { displayName }
         position
         lane
         role
@@ -144,6 +145,7 @@ def stratz_match_to_opendota(match: dict[str, Any], account_id: int | None = Non
     if account_id is not None:
         players = [p for p in players if str(p.get("steamAccountId", "")) == str(account_id)]
     player = players[0] if players else {}
+    hero_data = player.get("hero") or {}
     start = match.get("startDateTime")
     try:
         start_time = int(start) if start is not None else None
@@ -169,6 +171,7 @@ def stratz_match_to_opendota(match: dict[str, Any], account_id: int | None = Non
             "account_id": int(player.get("steamAccountId") or account_id or 0),
             "player_slot": slot if slot is not None else (0 if player.get("isRadiant") else 128),
             "hero_id": player.get("heroId"),
+            "hero_name": hero_data.get("displayName"),
             "kills": player.get("kills"),
             "deaths": player.get("deaths"),
             "assists": player.get("assists"),
