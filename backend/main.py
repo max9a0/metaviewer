@@ -131,6 +131,8 @@ query MetaViewerPlayerMatches($id: Long!, $take: Int!) {
         networth
         gold
         goldSpent
+        goldPerMinute
+        experiencePerMinute
       }
     }
   }
