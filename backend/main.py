@@ -15,6 +15,7 @@ from sqlalchemy import BigInteger, DateTime, ForeignKey, String, create_engine, 
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 APP_URL = os.getenv("PUBLIC_API_URL", "https://metaviewer-api.onrender.com").rstrip("/")
+STRATZ_USER_AGENT = os.getenv("STRATZ_USER_AGENT", "STRATZ_API").strip() or "STRATZ_API"
 FRONTEND_URL = os.getenv("FRONTEND_URL", "https://max9a0.github.io/metaviewer/")
 
 app = FastAPI(title="MetaViewer API", version="0.2.0")
@@ -453,7 +454,7 @@ async def stratz_check():
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "User-Agent": "MetaViewer/1.0 (+https://github.com/max9a0/metaviewer)",
+        "User-Agent": STRATZ_USER_AGENT,
         "GraphQL-Require-Preflight": "true",
     }
     try:
@@ -464,7 +465,7 @@ async def stratz_check():
     if response.status_code in (401, 403):
         body = response.text[:2000].lower()
         if "just a moment" in body or "cf-chl-" in body or response.headers.get("cf-mitigated", "").lower() == "challenge":
-            raise HTTPException(status_code=502, detail={"message": "STRATZ request blocked by Cloudflare before GraphQL authentication", "upstream_status": response.status_code, "cf_ray": response.headers.get("cf-ray"), "cf_mitigated": response.headers.get("cf-mitigated"), "hint": "Hosting/network access block; contact STRATZ support with this CF-Ray."})
+            raise HTTPException(status_code=502, detail={"message": "STRATZ request blocked by Cloudflare before GraphQL authentication", "upstream_status": response.status_code, "cf_ray": response.headers.get("cf-ray"), "cf_mitigated": response.headers.get("cf-mitigated"), "hint": "Cloudflare blocked the request before GraphQL authentication. Confirm the STRATZ_USER_AGENT value with STRATZ support; if the User-Agent is accepted and this persists, the Render outbound network may still be blocked."})
         raise HTTPException(status_code=502, detail={"message": "STRATZ authorization failed", "upstream_status": response.status_code, "hint": "Check STRATZ_API_TOKEN in Render."})
     if response.status_code == 429:
         raise HTTPException(status_code=503, detail="STRATZ rate limit reached. Try again later.")
@@ -473,4 +474,4 @@ async def stratz_check():
     body = response.json()
     if body.get("errors"):
         raise HTTPException(status_code=502, detail="STRATZ GraphQL validation failed")
-    return {"source": "STRATZ", "status": "connected", "check": body.get("data")}
+    return {"source": "STRATZ", "status": "connected", "user_agent": STRATZ_USER_AGENT, "check": body.get("data")}
