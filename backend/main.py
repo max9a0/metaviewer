@@ -96,7 +96,6 @@ query MetaViewerPlayer($id: Long!) {
       name
       seasonRank
       seasonLeaderboardRank
-      profileUri
     }
   }
 }
