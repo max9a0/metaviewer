@@ -162,6 +162,8 @@ def stratz_match_to_opendota(match: dict[str, Any], account_id: int | None = Non
         "game_mode": match.get("gameMode"),
         "lobby_type": match.get("lobbyType"),
         "average_rank": match.get("averageRank"),
+        "hero_id": player.get("heroId"),
+        "hero_name": hero_data.get("displayName") or hero_data.get("name"),
         "kills": player.get("kills"),
         "deaths": player.get("deaths"),
         "assists": player.get("assists"),
