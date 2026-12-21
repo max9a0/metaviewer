@@ -452,67 +452,155 @@ async def public_player(account_id: int):
 
 @app.get("/api/items")
 async def items():
-    cached = cache_get("opendota_items")
+    cache_key = "stratz_item_constants"
+    cached = cache_get(cache_key)
     if cached is not None:
-        return {"source": "OpenDota", "cached": True, "items": cached}
+        return {"source": "STRATZ", "cached": True, "items": cached}
+    query = """
+    query MetaViewerItemConstants {
+      constants {
+        items {
+          id
+          name
+          displayName
+        }
+      }
+    }
+    """
+    data = await stratz_graphql(query, {})
+    source_items = ((data.get("constants") or {}).get("items") or [])
+    if not source_items:
+        raise HTTPException(status_code=502, detail="STRATZ returned an empty item list")
+    payload = {
+        str(item.get("id")): {
+            "id": item.get("id"),
+            "name": item.get("name"),
+            "dname": item.get("displayName") or item.get("name"),
+        }
+        for item in source_items if item.get("id") is not None
+    }
+    cache_set(cache_key, payload, ttl=3600)
+    return {"source": "STRATZ", "cached": False, "items": payload}
+
+
+STRATZ_MATCH_DETAILS_QUERY = """
+query MetaViewerMatchDetails($id: Long!) {
+  match(id: $id) {
+    id
+    didRadiantWin
+    durationSeconds
+    startDateTime
+    gameMode
+    lobbyType
+    players {
+      matchId
+      steamAccountId
+      playerSlot
+      isRadiant
+      heroId
+      hero { displayName }
+      kills
+      deaths
+      assists
+      networth
+      gold
+      goldSpent
+      stats {
+        level
+        lastHitsPerMinute
+        goldPerMinute
+        experiencePerMinute
+        heroDamagePerMinute
+        towerDamagePerMinute
+        networthPerMinute
+        deniesPerMinute
+        itemPurchases { time itemId }
+        wards { time type positionX positionY }
+      }
+      playbackData {
+        purchaseEvents { time itemId }
+      }
+    }
+  }
+}
+"""
+
+
+def stratz_match_details_to_frontend(match: dict[str, Any]) -> dict[str, Any]:
+    start = match.get("startDateTime")
     try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            response = await client.get("https://api.opendota.com/api/constants/items")
-            response.raise_for_status()
-            payload = response.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="OpenDota item data is temporarily unavailable") from exc
-    cache_set("opendota_items", payload, ttl=3600)
-    return {"source": "OpenDota", "cached": False, "items": payload}
+        start_time = int(start) if start is not None else None
+        if start_time and start_time > 10**12:
+            start_time //= 1000
+    except (TypeError, ValueError):
+        start_time = None
+    players_out = []
+    for p in match.get("players") or []:
+        stats = p.get("stats") or {}
+        playback = p.get("playbackData") or {}
+        purchases = stats.get("itemPurchases") or playback.get("purchaseEvents") or []
+        purchase_log = []
+        for event in purchases:
+            item_id = event.get("itemId")
+            if item_id is not None:
+                purchase_log.append({"time": event.get("time") or 0, "key": item_id})
+        wards = stats.get("wards") or []
+        obs = sum(1 for w in wards if str(w.get("type", "")).lower() in ("observer", "obs", "0"))
+        sen = sum(1 for w in wards if str(w.get("type", "")).lower() in ("sentry", "sen", "1"))
+        hero = p.get("hero") or {}
+        duration_minutes = max(1, (match.get("durationSeconds") or 0) / 60)
+        players_out.append({
+            "account_id": int(p.get("steamAccountId") or 0),
+            "player_slot": p.get("playerSlot") if p.get("playerSlot") is not None else (0 if p.get("isRadiant") else 128),
+            "hero_id": p.get("heroId"),
+            "hero_name": hero.get("displayName"),
+            "kills": p.get("kills"),
+            "deaths": p.get("deaths"),
+            "assists": p.get("assists"),
+            "net_worth": p.get("networth"),
+            "gold": p.get("gold"),
+            "gold_spent": p.get("goldSpent"),
+            "level": stats.get("level"),
+            "last_hits": round((stats.get("lastHitsPerMinute") or 0) * duration_minutes),
+            "gold_per_min": stats.get("goldPerMinute"),
+            "xp_per_min": stats.get("experiencePerMinute"),
+            "hero_damage": stats.get("heroDamagePerMinute"),
+            "tower_damage": stats.get("towerDamagePerMinute"),
+            "obs_placed": obs,
+            "sen_placed": sen,
+            "purchase_log": purchase_log,
+            "item_0": None, "item_1": None, "item_2": None,
+            "item_3": None, "item_4": None, "item_5": None,
+            "item_neutral": None,
+        })
+    return {
+        "match_id": int(match.get("id") or 0),
+        "radiant_win": bool(match.get("didRadiantWin")),
+        "duration": match.get("durationSeconds") or 0,
+        "start_time": start_time,
+        "game_mode": match.get("gameMode"),
+        "lobby_type": match.get("lobbyType"),
+        "players": players_out,
+        "parsed_at": match.get("statsDateTime") or match.get("parsedDateTime"),
+        "data_source": "STRATZ",
+    }
+
 
 @app.get("/api/matches/{match_id}")
 async def match_details(match_id: int):
     if match_id <= 0:
         raise HTTPException(status_code=400, detail="Invalid match ID")
-    cache_key = f"opendota_match_{match_id}"
+    cache_key = f"stratz_match_{match_id}"
     cached = cache_get(cache_key)
     if cached is not None:
-        return {"source": "OpenDota", "cached": True, "match": cached, "parse_status": "parsed"}
-
-    try:
-        async with httpx.AsyncClient(timeout=25.0) as client:
-            response = await client.get(f"https://api.opendota.com/api/matches/{match_id}")
-            if response.status_code == 404:
-                raise HTTPException(status_code=404, detail="Match not found or unavailable")
-            response.raise_for_status()
-            payload = response.json() or {}
-            if payload.get("parsed_at"):
-                cache_set(cache_key, payload, ttl=900)
-                return {"source": "OpenDota", "cached": False, "match": payload, "parse_status": "parsed"}
-
-            # Item slots and purchase_log are only populated after OpenDota parses
-            # the replay. Queue parsing once and let the client check again later.
-            now = datetime.now(timezone.utc)
-            db = get_db()
-            try:
-                record = db.get(MatchParseRequest, match_id)
-                should_request = not record or not record.retry_after or record.retry_after <= now
-                if should_request:
-                    parse_response = await client.post(f"https://api.opendota.com/api/request/{match_id}")
-                    parse_response.raise_for_status()
-                    parse_payload = parse_response.json() or {}
-                    job_id = (parse_payload.get("job") or {}).get("jobId")
-                    record = record or MatchParseRequest(match_id=match_id)
-                    record.job_id = str(job_id) if job_id is not None else None
-                    record.status = "queued"
-                    record.requested_at = now
-                    record.retry_after = now + timedelta(hours=12)
-                    record.error = None
-                    db.add(record)
-                    db.commit()
-                parse_status = (record.status if record else "queued") or "queued"
-            finally:
-                db.close()
-            return {"source": "OpenDota", "cached": False, "match": payload, "parse_status": parse_status}
-    except HTTPException:
-        raise
-    except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="OpenDota match details or replay parsing are temporarily unavailable") from exc
+        return {"source": "STRATZ", "cached": True, "match": cached, "parse_status": "parsed"}
+    data = await stratz_graphql(STRATZ_MATCH_DETAILS_QUERY, {"id": match_id})
+    native_match = data.get("match")
+    if not native_match:
+        raise HTTPException(status_code=404, detail="Match not found or STRATZ has no data for this match")
+    payload = stratz_match_details_to_frontend(native_match)
+    cache_set(cache_key, payload, ttl=900)
+    return {"source": "STRATZ", "cached": False, "match": payload, "parse_status": "parsed"}
 
 async def auto_request_recent_parses(matches: list[dict[str, Any]]) -> dict[str, int]:
     """
