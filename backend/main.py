@@ -472,20 +472,47 @@ async def match_details(match_id: int):
     cache_key = f"opendota_match_{match_id}"
     cached = cache_get(cache_key)
     if cached is not None:
-        return {"source": "OpenDota", "cached": True, "match": cached}
+        return {"source": "OpenDota", "cached": True, "match": cached, "parse_status": "parsed"}
+
     try:
         async with httpx.AsyncClient(timeout=25.0) as client:
             response = await client.get(f"https://api.opendota.com/api/matches/{match_id}")
             if response.status_code == 404:
                 raise HTTPException(status_code=404, detail="Match not found or unavailable")
             response.raise_for_status()
-            payload = response.json()
+            payload = response.json() or {}
+            if payload.get("parsed_at"):
+                cache_set(cache_key, payload, ttl=900)
+                return {"source": "OpenDota", "cached": False, "match": payload, "parse_status": "parsed"}
+
+            # Item slots and purchase_log are only populated after OpenDota parses
+            # the replay. Queue parsing once and let the client check again later.
+            now = datetime.now(timezone.utc)
+            db = get_db()
+            try:
+                record = db.get(MatchParseRequest, match_id)
+                should_request = not record or not record.retry_after or record.retry_after <= now
+                if should_request:
+                    parse_response = await client.post(f"https://api.opendota.com/api/request/{match_id}")
+                    parse_response.raise_for_status()
+                    parse_payload = parse_response.json() or {}
+                    job_id = (parse_payload.get("job") or {}).get("jobId")
+                    record = record or MatchParseRequest(match_id=match_id)
+                    record.job_id = str(job_id) if job_id is not None else None
+                    record.status = "queued"
+                    record.requested_at = now
+                    record.retry_after = now + timedelta(hours=12)
+                    record.error = None
+                    db.add(record)
+                    db.commit()
+                parse_status = (record.status if record else "queued") or "queued"
+            finally:
+                db.close()
+            return {"source": "OpenDota", "cached": False, "match": payload, "parse_status": parse_status}
     except HTTPException:
         raise
     except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="OpenDota match details are temporarily unavailable") from exc
-    cache_set(cache_key, payload, ttl=900)
-    return {"source": "OpenDota", "cached": False, "match": payload}
+        raise HTTPException(status_code=502, detail="OpenDota match details or replay parsing are temporarily unavailable") from exc
 
 async def auto_request_recent_parses(matches: list[dict[str, Any]]) -> dict[str, int]:
     """
