@@ -507,6 +507,9 @@ query MetaViewerMatchDetails($id: Long!) {
       goldSpent
       goldPerMinute
       experiencePerMinute
+      numLastHits
+      numDenies
+      heroDamage
       item0Id
       item1Id
       item2Id
@@ -570,10 +573,11 @@ def stratz_match_details_to_frontend(match: dict[str, Any]) -> dict[str, Any]:
             "gold": p.get("gold"),
             "gold_spent": p.get("goldSpent"),
             "level": stats.get("level"),
-            "last_hits": round((stats.get("lastHitsPerMinute") or 0) * duration_minutes),
+            "last_hits": p.get("numLastHits") if p.get("numLastHits") is not None else round((stats.get("lastHitsPerMinute") or 0) * duration_minutes),
+            "denies": p.get("numDenies") if p.get("numDenies") is not None else round((stats.get("deniesPerMinute") or 0) * duration_minutes),
             "gold_per_min": p.get("goldPerMinute") if p.get("goldPerMinute") is not None else stats.get("goldPerMinute"),
             "xp_per_min": p.get("experiencePerMinute") if p.get("experiencePerMinute") is not None else stats.get("experiencePerMinute"),
-            "hero_damage": stats.get("heroDamagePerMinute"),
+            "hero_damage": p.get("heroDamage") if p.get("heroDamage") is not None else stats.get("heroDamagePerMinute"),
             "tower_damage": stats.get("towerDamagePerMinute"),
             "obs_placed": obs,
             "sen_placed": sen,
