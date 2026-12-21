@@ -40,7 +40,7 @@ function renderHeroes(){
   const q=($("#heroSearch").value||"").toLowerCase();
   const role=$("#heroRole").value;
   const sort=$("#heroSort").value;
-  let list=heroes.filter(h=>h.name.toLowerCase().includes(q)&&(role==="all"||h.primaryRole===role));
+  let list=heroes.filter(h=>h.name.toLowerCase().includes(q)&&(role==="all"||h.positions.includes(role)));
   list.sort((a,b)=>sort==="win"?b.wr-a.wr:sort==="pick"?b.pick-a.pick:b.wr-a.wr);
   $("#heroGrid").innerHTML=list.map(h=>`<article class="hero-card"><div class="hero-portrait">${h.img?'<img src="'+h.img+'" alt="'+h.name+'" loading="lazy" onerror="this.style.display=\'none\'">':'<span>'+h.tag+'</span>'}</div><div class="hero-card-main"><h3>${h.name}</h3><p>${h.role}</p><small class="hero-games">${h.games?h.games.toLocaleString("en-US")+" matches":"No rank sample"}</small></div><div class="hero-metrics"><b>${h.games?h.wr.toFixed(1)+"%":"—"}</b><small>WIN RATE</small><small class="muted">${h.games?h.pick.toFixed(2)+"% PICK":"—"}</small></div></article>`).join("")||'<p class="muted">Ничего не найдено</p>';
 }
@@ -66,8 +66,11 @@ function applyRank(){
     const roles=Array.isArray(h.roles)?h.roles:[];
     const imagePath=h.img||"";
     const img=imagePath?(imagePath.startsWith("http")?imagePath:"https://cdn.cloudflare.steamstatic.com"+imagePath):"";
-    const primaryRole=roles[0]||"Unclassified";
-    return {name,role:primaryRole,primaryRole,roles,wr,pick:total?100*p/total:0,games:p,img,tag:name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()};
+    const positionRows=(window.__mvPositionStats||{})[String(h.id)]||[];
+    const positions=positionRows.filter(x=>Number(x.matches)>0).sort((a,b)=>Number(b.matches)-Number(a.matches)).map(x=>x.position);
+    const positionLabels={POSITION_1:"Carry",POSITION_2:"Mid",POSITION_3:"Offlane",POSITION_4:"Soft Support",POSITION_5:"Hard Support"};
+    const role=positions.map(x=>positionLabels[x]).join(" / ")||"—";
+    return {name,role,positions,wr,pick:total?100*p/total:0,games:p,img,tag:name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()};
   }).sort((a,b)=>b.wr-a.wr);
   renderTop();renderHeroes();
   $("#rankFilter").value=selectedRank;
@@ -81,18 +84,23 @@ async function loadRealData(){
   let payload=null;
   try{
     const cached=JSON.parse(localStorage.getItem(cacheKey)||"null");
-    if(cached&&Date.now()-cached.savedAt<10*60*1000) payload=cached.data;
+    if(cached&&Date.now()-cached.savedAt<10*60*1000&&cached.positions){payload=cached.data;window.__mvPositionStats=cached.positions;}
   }catch(e){}
   try{
     if(!payload){
-      const response=await fetch("https://metaviewer-api.onrender.com/api/heroes",{headers:{Accept:"application/json"}});
+      const [response,positionResponse]=await Promise.all([
+        fetch("https://metaviewer-api.onrender.com/api/heroes",{headers:{Accept:"application/json"}}),
+        fetch("https://metaviewer-api.onrender.com/api/heroes/positions",{headers:{Accept:"application/json"}})
+      ]);
       if(!response.ok) throw new Error("MetaViewer API HTTP "+response.status);
-      const result=await response.json();
+      if(!positionResponse.ok) throw new Error("STRATZ position API HTTP "+positionResponse.status);
+      const [result,positionResult]=await Promise.all([response.json(),positionResponse.json()]);
+      window.__mvPositionStats=positionResult.positions||{};
       payload=result.heroes;
       if(!Array.isArray(payload)||!payload.length) throw new Error("Empty backend hero response");
       const sample=payload.find(h=>h && (h.pub_pick!==undefined || h["1_pick"]!==undefined));
       if(!sample) throw new Error("Hero response has no OpenDota rank aggregates");
-      try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),data:payload}));}catch(e){}
+      try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),data:payload,positions:window.__mvPositionStats||{}}));}catch(e){}
     }
     const sample=payload.find(h=>h && (h.pub_pick!==undefined || h["1_pick"]!==undefined));
     if(!sample) throw new Error("Cached hero data is missing rank aggregates");
