@@ -29,8 +29,9 @@ function heroRow(h){
   return `<tr><td><div class="hero-cell">${image}<span>${h.name}</span></div></td><td>${h.role}</td><td>${h.games?h.wr.toFixed(1)+"%":"—"}</td><td>${h.games?h.pick.toFixed(2)+"%":"—"}</td><td>${h.games?h.games.toLocaleString("en-US"):"—"}</td></tr>`;
 }
 function renderTop(){
-  const list=[...heroes].sort((a,b)=>b.wr-a.wr).slice(0,5);
-  $("#topHeroes").innerHTML=list.map(heroRow).join("") || '<tr><td colspan="5">Нет данных</td></tr>';
+  // Exclude tiny samples from the headline leaderboard to reduce statistical noise.
+  const list=[...heroes].filter(h=>h.games>=1000).sort((a,b)=>b.wr-a.wr).slice(0,5);
+  $("#topHeroes").innerHTML=list.map(heroRow).join("") || '<tr><td colspan="5">Недостаточно матчей для надёжного рейтинга</td></tr>';
 }
 function renderSignals(target){
   $(target).innerHTML='<div class="empty-state">Для обнаружения растущей меты нужны исторические снимки статистики. Сначала собираем базу реальных данных.</div>';
