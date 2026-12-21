@@ -83,7 +83,36 @@
       const response = await apiFetch("/api/matches/" + encodeURIComponent(matchId));
       if (!response.ok) throw new Error("Match API HTTP " + response.status);
       const payload = await response.json();
-      renderMatch(payload.match || payload);
+      renderMatch(payload.match || payload, payload.parse_status || "unknown");
+      if (payload.parse_status === "queued" || payload.parse_status === "retry") {
+        const panel = document.getElementById("matchPageRoot");
+        const notice = document.createElement("div");
+        notice.className = "panel empty-state match-parse-notice";
+        notice.textContent = "OpenDota отправил матч на разбор. Предметы и история покупок появятся после обработки реплея. Проверяем автоматически…";
+        panel?.prepend(notice);
+        let attempts = 0;
+        const checkAgain = async () => {
+          if (!document.getElementById("matchPageRoot")?.isConnected || !panel?.isConnected) return;
+          if (!panel.querySelector(".match-parse-notice")) return;
+          attempts += 1;
+          if (attempts > 12) {
+            notice.textContent = "Разбор ещё выполняется. Вернись к матчу позже — предметы появятся, когда OpenDota закончит обработку.";
+            return;
+          }
+          await new Promise(resolve => setTimeout(resolve, 20000));
+          try {
+            const next = await apiFetch("/api/matches/" + encodeURIComponent(matchId));
+            if (!next.ok) return;
+            const nextPayload = await next.json();
+            if (nextPayload.parse_status === "parsed" || nextPayload.match?.parsed_at) {
+              renderMatch(nextPayload.match || nextPayload, "parsed");
+            } else {
+              checkAgain();
+            }
+          } catch (e) { console.warn("Match parse status check failed", e); }
+        };
+        checkAgain();
+      }
     } catch (error) {
       console.error("Match details failed", error);
       panel.innerHTML = '<div class="panel empty-state">Не удалось загрузить детали матча. Попробуй ещё раз позже.</div>';
