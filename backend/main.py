@@ -505,6 +505,13 @@ query MetaViewerMatchDetails($id: Long!) {
       networth
       gold
       goldSpent
+      item0Id
+      item1Id
+      item2Id
+      item3Id
+      item4Id
+      item5Id
+      neutral0Id
       stats {
         level
         lastHitsPerMinute
@@ -569,9 +576,13 @@ def stratz_match_details_to_frontend(match: dict[str, Any]) -> dict[str, Any]:
             "obs_placed": obs,
             "sen_placed": sen,
             "purchase_log": purchase_log,
-            "item_0": None, "item_1": None, "item_2": None,
-            "item_3": None, "item_4": None, "item_5": None,
-            "item_neutral": None,
+            "item_0": p.get("item0Id"),
+            "item_1": p.get("item1Id"),
+            "item_2": p.get("item2Id"),
+            "item_3": p.get("item3Id"),
+            "item_4": p.get("item4Id"),
+            "item_5": p.get("item5Id"),
+            "item_neutral": p.get("neutral0Id"),
         })
     return {
         "match_id": int(match.get("id") or 0),
