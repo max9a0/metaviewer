@@ -64,7 +64,7 @@
       <div class="panel profile-card"><div class="profile-identity">${avatar}<div class="profile-name"><h2>${esc(player.personaname)}</h2><p>SteamID64: ${esc(player.steam_id)}</p><a href="${esc(player.profile_url || "#")}" target="_blank" rel="noopener">Открыть Steam-профиль ↗</a></div><button class="outline-button" id="steamLogout">Выйти</button></div>
       <div class="profile-stats"><div><small>MMR ESTIMATE</small><b>${esc(mmr)}</b></div><div><small>RANK</small><b>${esc(rank)}</b></div><div><small>ACCOUNT ID</small><b>${esc(player.account_id)}</b></div></div></div>
       <div class="panel matches-panel"><div class="panel-heading"><div><div class="eyebrow">RECENT MATCHES</div><h2>Последние матчи</h2></div><span class="trend neutral">STRATZ</span></div>${parseStatusMarkup}<div class="match-list">${matchRows}</div></div>
-      <p class="profile-source-note">Профиль и история матчей загружаются напрямую из STRATZ GraphQL. Подробности матча пока используют отдельный источник.</p>`;
+      <p class="profile-source-note">Профиль, история и подробности матчей загружаются напрямую из STRATZ GraphQL.</p>`;
     document.getElementById("steamLogout")?.addEventListener("click", async () => {
       await apiFetch("/auth/logout", {method:"POST"});
       localStorage.removeItem("mv_session_token");
@@ -80,39 +80,17 @@
     if (typeof navigate === "function") navigate("match");
     panel.innerHTML = '<div class="panel empty-state">Загружаем подробную статистику матча…</div>';
     try {
+      if (!Object.keys(itemById || {}).length) {
+        const itemsResponse = await apiFetch("/api/items");
+        if (itemsResponse.ok) {
+          const itemsPayload = await itemsResponse.json();
+          itemById = itemsPayload.items || {};
+        }
+      }
       const response = await apiFetch("/api/matches/" + encodeURIComponent(matchId));
       if (!response.ok) throw new Error("Match API HTTP " + response.status);
       const payload = await response.json();
-      renderMatch(payload.match || payload, payload.parse_status || "unknown");
-      if (payload.parse_status === "queued" || payload.parse_status === "retry") {
-        const panel = document.getElementById("matchPageRoot");
-        const notice = document.createElement("div");
-        notice.className = "panel empty-state match-parse-notice";
-        notice.textContent = "OpenDota отправил матч на разбор. Предметы и история покупок появятся после обработки реплея. Проверяем автоматически…";
-        panel?.prepend(notice);
-        let attempts = 0;
-        const checkAgain = async () => {
-          if (!document.getElementById("matchPageRoot")?.isConnected || !panel?.isConnected) return;
-          if (!panel.querySelector(".match-parse-notice")) return;
-          attempts += 1;
-          if (attempts > 12) {
-            notice.textContent = "Разбор ещё выполняется. Вернись к матчу позже — предметы появятся, когда OpenDota закончит обработку.";
-            return;
-          }
-          await new Promise(resolve => setTimeout(resolve, 20000));
-          try {
-            const next = await apiFetch("/api/matches/" + encodeURIComponent(matchId));
-            if (!next.ok) return;
-            const nextPayload = await next.json();
-            if (nextPayload.parse_status === "parsed" || nextPayload.match?.parsed_at) {
-              renderMatch(nextPayload.match || nextPayload, "parsed");
-            } else {
-              checkAgain();
-            }
-          } catch (e) { console.warn("Match parse status check failed", e); }
-        };
-        checkAgain();
-      }
+      renderMatch(payload.match || payload, payload.parse_status || "parsed");
     } catch (error) {
       console.error("Match details failed", error);
       panel.innerHTML = '<div class="panel empty-state">Не удалось загрузить детали матча. Попробуй ещё раз позже.</div>';
@@ -171,7 +149,7 @@
               (src?'<img src="'+esc(src)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+
               '<small>'+Math.floor((Number(x.time)||0)/60)+'m</small></span>';
           }).join("")
-        : '<span class="stratz-no-purchases">История покупок недоступна для этого матча</span>';
+        : '<span class="stratz-no-purchases">STRATZ не предоставил историю покупок для этого матча</span>';
       const extra=[
         ["Уровень",p.level],["Net worth",p.net_worth],["Урон строениям",p.tower_damage],
         ["Лечение",p.hero_healing],["Варды observer / sentry",(Number(p.obs_placed)||0)+" / "+(Number(p.sen_placed)||0)],
@@ -183,8 +161,8 @@
           '<div><b>'+esc(heroName)+'</b><small>'+playerLink+'</small></div></div>'+
           '<div class="stratz-kda"><b>'+fmt(p.kills)+' / '+fmt(p.deaths)+' / '+fmt(p.assists)+'</b><small>K / D / A</small></div></div>'+
         '<div class="stratz-player-stats">'+stats.map(([label,value])=>'<div><small>'+label+'</small><b>'+fmt(value)+'</b></div>').join("")+'</div>'+
-        '<div class="stratz-inventory"><span class="stratz-section-label">СОБРАННЫЕ ПРЕДМЕТЫ</span><div class="stratz-inventory-icons">'+
-          (finalItems.map(item=>itemMarkup(item)).join("")||'<span class="stratz-no-purchases">Инвентарь не записан</span>')+
+        '<div class="stratz-inventory"><span class="stratz-section-label">ПРЕДМЕТЫ ИНВЕНТАРЯ</span><div class="stratz-inventory-icons">'+
+          (finalItems.map(item=>itemMarkup(item)).join("")||'<span class="stratz-no-purchases">Финальные слоты не предоставлены STRATZ для этого матча</span>')+
           (neutral?itemMarkup(neutral,"neutral"):"")+'</div></div>'+
         '<details class="stratz-purchase-details" open><summary>История покупок <span>'+purchases.length+'</span></summary><div class="stratz-purchase-timeline">'+purchaseMarkup+'</div></details>'+
         '<details class="stratz-extra-details"><summary>Дополнительная статистика</summary><div class="stratz-expanded-grid">'+
@@ -201,7 +179,7 @@
       '<div class="stratz-team-summary"><div><small>RADIANT NET WORTH</small><b>'+fmt(rs.networth)+'</b></div><div><small>RADIANT TOWER DAMAGE</small><b>'+fmt(rs.towers)+'</b></div><div><small>DIRE NET WORTH</small><b>'+fmt(ds.networth)+'</b></div><div><small>DIRE TOWER DAMAGE</small><b>'+fmt(ds.towers)+'</b></div></div>'+
       '<section class="panel stratz-team-panel radiant-panel"><div class="stratz-team-heading"><h2><i></i> RADIANT · Силы Света</h2><span>'+(radiantWon?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span></div><div class="stratz-player-list">'+playerRows(radiant)+'</div></section>'+
       '<section class="panel stratz-team-panel dire-panel"><div class="stratz-team-heading"><h2><i></i> DIRE · Силы Тьмы</h2><span>'+(!radiantWon?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span></div><div class="stratz-player-list">'+playerRows(dire)+'</div></section>'+
-      '<div class="stratz-footnote">Данные матча предоставлены OpenDota. История покупок и расширенные показатели отображаются, если они сохранены в записи матча.</div>';
+      '<div class="stratz-footnote">Детали матча, события покупок и статистика получены напрямую из STRATZ. Финальные слоты инвентаря отображаются только если они доступны в данных провайдера.</div>';
     panel.querySelectorAll("[data-player-id]").forEach(button => button.addEventListener("click", () => openPlayer(button.dataset.playerId)));
     document.getElementById("backToProfile")?.addEventListener("click",()=>{if(typeof navigate==="function")navigate("profile");});
   }
