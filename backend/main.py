@@ -271,41 +271,51 @@ async def health():
 
 @app.get("/api/heroes")
 async def heroes():
-    cache_key = "stratz_hero_constants"
+    """
+    Live public-meta aggregates from OpenDota.
+    The frontend calculates win rate and pick share from the raw pick/win
+    counts for the selected skill bracket; this endpoint deliberately does
+    not fabricate role- or position-specific statistics.
+    """
+    cache_key = "opendota_hero_stats"
     cached = cache_get(cache_key)
     if cached is not None:
-        return {"source": "STRATZ", "cached": True, "heroes": cached}
-    query = """
-    query MetaViewerHeroConstants {
-      constants {
-        heroes {
-          id
-          name
-          displayName
-          shortName
+        return {
+            "source": "OpenDota",
+            "cached": True,
+            "updated_at": cached["updated_at"],
+            "heroes": cached["heroes"],
         }
-      }
-    }
-    """
+
     try:
-        data = await stratz_graphql(query, {})
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail="STRATZ hero constants are temporarily unavailable") from exc
-    constants = data.get("constants") or {}
-    source_heroes = constants.get("heroes") or []
-    if not source_heroes:
-        raise HTTPException(status_code=502, detail="STRATZ returned an empty hero list")
-    payload = [
-        {
-            "id": hero.get("id"),
-            "localized_name": hero.get("displayName") or hero.get("name") or f"Hero {hero.get('id')}",
-            "name": hero.get("name"),
-            "img": f"/apps/dota2/images/dota_react/heroes/{hero.get('shortName')}.png" if hero.get("shortName") else "",
-        }
-        for hero in source_heroes
-    ]
-    cache_set(cache_key, payload, ttl=3600)
-    return {"source": "STRATZ", "cached": False, "heroes": payload}
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(20.0, connect=8.0),
+            headers={"Accept": "application/json", "User-Agent": "MetaViewer/1.0"},
+        ) as client:
+            response = await client.get("https://api.opendota.com/api/heroStats")
+            response.raise_for_status()
+            source_heroes = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="OpenDota hero statistics are temporarily unavailable",
+        ) from exc
+
+    if not isinstance(source_heroes, list) or not source_heroes:
+        raise HTTPException(status_code=502, detail="OpenDota returned an empty hero statistics response")
+
+    updated_at = datetime.now(timezone.utc).isoformat()
+    payload = {
+        "updated_at": updated_at,
+        "heroes": source_heroes,
+    }
+    cache_set(cache_key, payload, ttl=300)
+    return {
+        "source": "OpenDota",
+        "cached": False,
+        "updated_at": updated_at,
+        "heroes": source_heroes,
+    }
 
 @app.get("/auth/steam/start")
 async def steam_start():
