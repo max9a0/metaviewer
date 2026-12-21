@@ -71,12 +71,12 @@ function applyRank(){
   renderTop();renderHeroes();
   $("#rankFilter").value=selectedRank;
   $("#heroCount").textContent=String(heroes.length);
-  $("#dataStatus").textContent="API · LIVE";
+  $("#dataStatus").textContent="OPENDOTA · LIVE";
   $("#dataStatus").classList.add("connected");
   $("#dataNotice").textContent=lang==="ru"?"Реальные агрегированные показатели OpenDota через сервер MetaViewer. Win rate и доля пиков рассчитаны по выбранному диапазону рейтинга; герои с выборкой менее 1 000 матчей скрыты.":"Live OpenDota aggregates via the MetaViewer backend. Win rate and pick share are calculated for the selected rank bracket; heroes with fewer than 1,000 matches are hidden.";
 }
 async function loadRealData(){
-  const cacheKey="mv_opendota_hero_stats_v1";
+  const cacheKey="mv_opendota_hero_stats_v2";
   let payload=null;
   try{
     const cached=JSON.parse(localStorage.getItem(cacheKey)||"null");
@@ -89,8 +89,12 @@ async function loadRealData(){
       const result=await response.json();
       payload=result.heroes;
       if(!Array.isArray(payload)||!payload.length) throw new Error("Empty backend hero response");
+      const sample=payload.find(h=>h && (h.pub_pick!==undefined || h["1_pick"]!==undefined));
+      if(!sample) throw new Error("Hero response has no OpenDota rank aggregates");
       try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),data:payload}));}catch(e){}
     }
+    const sample=payload.find(h=>h && (h.pub_pick!==undefined || h["1_pick"]!==undefined));
+    if(!sample) throw new Error("Cached hero data is missing rank aggregates");
     window.__mvRawHeroes=payload;
     dataLoaded=true;dataError=false;
     applyRank();
