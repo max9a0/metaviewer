@@ -269,6 +269,54 @@ async def root():
 async def health():
     return {"status": "ok"}
 
+STRATZ_HERO_POSITION_QUERY = """
+query MetaViewerHeroPositionStats($pos: [MatchPlayerPositionType!]) {
+  heroStats {
+    winWeek(positionIds: $pos, take: 200) {
+      heroId
+      matchCount
+      winCount
+    }
+  }
+}
+"""
+
+@app.get("/api/heroes/positions")
+async def hero_positions():
+    cache_key = "stratz_hero_position_stats_v1"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return {"source": "STRATZ", "cached": True, "positions": cached}
+
+    position_names = {
+        "POSITION_1": "Carry",
+        "POSITION_2": "Mid",
+        "POSITION_3": "Offlane",
+        "POSITION_4": "Soft Support",
+        "POSITION_5": "Hard Support",
+    }
+    positions: dict[str, list[dict[str, Any]]] = {}
+    for position_id, label in position_names.items():
+        data = await stratz_graphql(
+            STRATZ_HERO_POSITION_QUERY,
+            {"pos": [position_id]},
+        )
+        rows = ((data.get("heroStats") or {}).get("winWeek") or [])
+        for row in rows:
+            hero_id = str(row.get("heroId"))
+            if not hero_id or hero_id == "None":
+                continue
+            positions.setdefault(hero_id, []).append({
+                "position": position_id,
+                "label": label,
+                "matches": int(row.get("matchCount") or 0),
+                "wins": int(row.get("winCount") or 0),
+            })
+
+    cache_set(cache_key, positions, ttl=3600)
+    return {"source": "STRATZ", "cached": False, "positions": positions}
+
+
 @app.get("/api/heroes")
 async def heroes():
     """
