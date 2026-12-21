@@ -40,7 +40,7 @@ function renderHeroes(){
   const q=($("#heroSearch").value||"").toLowerCase();
   const role=$("#heroRole").value;
   const sort=$("#heroSort").value;
-  let list=heroes.filter(h=>h.name.toLowerCase().includes(q)&&(role==="all"||h.roles.includes(role)));
+  let list=heroes.filter(h=>h.name.toLowerCase().includes(q)&&(role==="all"||h.primaryRole===role));
   list.sort((a,b)=>sort==="win"?b.wr-a.wr:sort==="pick"?b.pick-a.pick:b.wr-a.wr);
   $("#heroGrid").innerHTML=list.map(h=>`<article class="hero-card"><div class="hero-portrait">${h.img?'<img src="'+h.img+'" alt="'+h.name+'" loading="lazy" onerror="this.style.display=\'none\'">':'<span>'+h.tag+'</span>'}</div><div class="hero-card-main"><h3>${h.name}</h3><p>${h.role}</p><small class="hero-games">${h.games?h.games.toLocaleString("en-US")+" matches":"No rank sample"}</small></div><div class="hero-metrics"><b>${h.games?h.wr.toFixed(1)+"%":"—"}</b><small>WIN RATE</small><small class="muted">${h.games?h.pick.toFixed(2)+"% PICK":"—"}</small></div></article>`).join("")||'<p class="muted">Ничего не найдено</p>';
 }
@@ -66,7 +66,8 @@ function applyRank(){
     const roles=Array.isArray(h.roles)?h.roles:[];
     const imagePath=h.img||"";
     const img=imagePath?(imagePath.startsWith("http")?imagePath:"https://cdn.cloudflare.steamstatic.com"+imagePath):"";
-    return {name,role:roles.slice(0,2).join(" / ")||"Unclassified",roles,wr,pick:total?100*p/total:0,games:p,img,tag:name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()};
+    const primaryRole=roles[0]||"Unclassified";
+    return {name,role:primaryRole,primaryRole,roles,wr,pick:total?100*p/total:0,games:p,img,tag:name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()};
   }).sort((a,b)=>b.wr-a.wr);
   renderTop();renderHeroes();
   $("#rankFilter").value=selectedRank;
